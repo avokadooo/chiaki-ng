@@ -105,6 +105,11 @@ class Preferences(context: Context)
 		get() = sharedPreferences.getString(subtitleSizeKey, "32")?.toIntOrNull() ?: 32
 		set(value) { sharedPreferences.edit().putString(subtitleSizeKey, value.toString()).apply() }
 
+	val subtitleDebugKey get() = resources.getString(R.string.preferences_subtitle_debug_key)
+	var subtitleDebug: Boolean
+		get() = sharedPreferences.getBoolean(subtitleDebugKey, false)
+		set(value) { sharedPreferences.edit().putBoolean(subtitleDebugKey, value).apply() }
+
 	val resolutionKey get() = resources.getString(R.string.preferences_resolution_key)
 	var resolution
 		get() = sharedPreferences.getString(resolutionKey, resolutionDefault.value)?.let { value ->

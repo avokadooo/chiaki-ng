@@ -160,4 +160,7 @@
         <item>40</item>
         <item>50</item>
     </string-array>
+    <string name="preferences_subtitle_debug_key">subtitle_debug</string>
+    <string name="subtitle_debug_title">שורת אבחון לכתוביות</string>
+    <string name="subtitle_debug_summary">מציג בפינה מה נקרא ותורגם (לבדיקת תקלות)</string>
 </resources>

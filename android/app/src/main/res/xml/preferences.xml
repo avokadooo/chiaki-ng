@@ -22,6 +22,12 @@
             app:useSimpleSummaryProvider="true" />
 
         <SwitchPreference
+            app:key="@string/preferences_subtitle_debug_key"
+            app:title="@string/subtitle_debug_title"
+            app:summary="@string/subtitle_debug_summary"
+            app:defaultValue="false" />
+
+        <SwitchPreference
             app:key="@string/preferences_swap_cross_moon_key"
             app:title="@string/preferences_swap_cross_moon_title"
             app:summary="@string/preferences_swap_cross_moon_summary"
