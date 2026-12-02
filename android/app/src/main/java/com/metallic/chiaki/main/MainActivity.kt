@@ -60,7 +60,7 @@ class MainActivity : AppCompatActivity()
 		viewModel = ViewModelProvider(this, viewModelFactory { MainViewModel(getDatabase(this), Preferences(this)) })
 			.get(MainViewModel::class.java)
 
-		val recyclerViewAdapter = DisplayHostRecyclerViewAdapter(this::hostTriggered, this::wakeupHost, this::editHost, this::deleteHost)
+		val recyclerViewAdapter = DisplayHostRecyclerViewAdapter(this::hostTriggered, this::wakeupHost, this::editHost, this::deleteHost, this::hdmiSubtitles)
 		binding.hostsRecyclerView.adapter = recyclerViewAdapter
 		binding.hostsRecyclerView.layoutManager = LinearLayoutManager(this)
 		viewModel.displayHosts.observe(this, Observer {
@@ -180,6 +180,8 @@ class MainActivity : AppCompatActivity()
 		if(registeredHost != null)
 		{
 			fun connect() {
+				// one stream at a time: the in-app stream replaces the HDMI subtitle stream
+				com.metallic.chiaki.stream.HdmiSubtitleService.stop(this)
 				val connectInfo = ConnectInfo(host.isPS5, host.host, registeredHost.rpRegistKey, registeredHost.rpKey, Preferences(this).videoProfile)
 				Intent(this, StreamActivity::class.java).let {
 					it.putExtra(StreamActivity.EXTRA_CONNECT_INFO, connectInfo)
@@ -214,6 +216,39 @@ class MainActivity : AppCompatActivity()
 				startActivity(it)
 			}
 		}
+	}
+
+	private fun hdmiSubtitles(host: DisplayHost)
+	{
+		if(com.metallic.chiaki.stream.HdmiSubtitleService.isRunning)
+		{
+			com.metallic.chiaki.stream.HdmiSubtitleService.stop(this)
+			android.widget.Toast.makeText(this, R.string.hdmi_subtitles_stopped, android.widget.Toast.LENGTH_LONG).show()
+			return
+		}
+		val registeredHost = host.registeredHost ?: return
+		if(!com.metallic.chiaki.stream.HdmiSubtitleService.canDrawOverlays(this))
+		{
+			MaterialAlertDialogBuilder(this)
+				.setMessage(R.string.hdmi_subtitles_permission)
+				.setPositiveButton(R.string.hdmi_subtitles_open_settings) { _, _ ->
+					try
+					{
+						startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+							android.net.Uri.parse("package:$packageName")))
+					}
+					catch(e: Exception)
+					{
+						android.widget.Toast.makeText(this, R.string.hdmi_subtitles_permission, android.widget.Toast.LENGTH_LONG).show()
+					}
+				}
+				.setNegativeButton(android.R.string.cancel) { _, _ -> }
+				.show()
+			return
+		}
+		val connectInfo = ConnectInfo(host.isPS5, host.host, registeredHost.rpRegistKey, registeredHost.rpKey, Preferences(this).videoProfile)
+		com.metallic.chiaki.stream.HdmiSubtitleService.start(this, connectInfo)
+		android.widget.Toast.makeText(this, R.string.hdmi_subtitles_started, android.widget.Toast.LENGTH_LONG).show()
 	}
 
 	private fun wakeupHost(host: DisplayHost)

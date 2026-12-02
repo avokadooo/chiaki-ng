@@ -32,7 +32,8 @@ class DisplayHostRecyclerViewAdapter(
 	val clickCallback: (DisplayHost) -> Unit,
 	val wakeupCallback: (DisplayHost) -> Unit,
 	val editCallback: (DisplayHost) -> Unit,
-	val deleteCallback: (DisplayHost) -> Unit
+	val deleteCallback: (DisplayHost) -> Unit,
+	val hdmiSubtitlesCallback: (DisplayHost) -> Unit
 ): RecyclerView.Adapter<DisplayHostRecyclerViewAdapter.ViewHolder>()
 {
 	var hosts: List<DisplayHost> = listOf()
@@ -89,6 +90,8 @@ class DisplayHostRecyclerViewAdapter(
 				}
 			)
 			it.root.setOnClickListener { clickCallback(host) }
+			// Long press (e.g. holding OK on a TV remote) opens the same menu as the ⋮ button.
+			it.root.setOnLongClickListener { _ -> it.menuButton.isVisible && it.menuButton.performClick() }
 
 			val canWakeup = host.registeredHost != null
 			val canEditDelete = host is ManualDisplayHost
@@ -99,11 +102,17 @@ class DisplayHostRecyclerViewAdapter(
 					val menu = PopupMenu(context, it.menuButton)
 					menu.menuInflater.inflate(R.menu.display_host, menu.menu)
 					menu.menu.findItem(R.id.action_wakeup).isVisible = canWakeup
+					menu.menu.findItem(R.id.action_hdmi_subtitles).let { item ->
+						item.isVisible = canWakeup
+						if(com.metallic.chiaki.stream.HdmiSubtitleService.isRunning)
+							item.setTitle(R.string.action_hdmi_subtitles_stop)
+					}
 					menu.menu.findItem(R.id.action_edit).isVisible = canEditDelete
 					menu.menu.findItem(R.id.action_delete).isVisible = canEditDelete
 					menu.setOnMenuItemClickListener { menuItem ->
 						when(menuItem.itemId)
 						{
+							R.id.action_hdmi_subtitles -> hdmiSubtitlesCallback(host)
 							R.id.action_wakeup -> wakeupCallback(host)
 							R.id.action_edit -> editCallback(host)
 							R.id.action_delete -> deleteCallback(host)

@@ -121,4 +121,17 @@
     <string name="preferences_fps_key">stream_fps</string>
     <string name="preferences_bitrate_key">stream_bitrate</string>
     <string name="preferences_codec_key">stream_codec</string>
+    <string name="action_hdmi_subtitles">כתוביות בעברית מעל HDMI</string>
+    <string name="action_hdmi_subtitles_stop">עצור כתוביות HDMI</string>
+    <string name="hdmi_subtitles_channel">כתוביות מעל HDMI</string>
+    <string name="hdmi_subtitles_notification">כתוביות בעברית פועלות מעל HDMI</string>
+    <string name="hdmi_subtitles_stop">עצור</string>
+    <string name="hdmi_subtitles_connecting">מתחבר ל-PS5…</string>
+    <string name="hdmi_subtitles_connected">מחובר ✔ עבור עכשיו לכניסת ה-HDMI של ה-PS5</string>
+    <string name="hdmi_subtitles_pin">נדרש קוד PIN. התחבר פעם אחת רגיל (לחיצה על הקונסולה) ואז נסה שוב.</string>
+    <string name="hdmi_subtitles_error">החיבור נכשל: %s</string>
+    <string name="hdmi_subtitles_started">הכתוביות פועלות. עבור עכשיו ל-HDMI של ה-PS5.</string>
+    <string name="hdmi_subtitles_stopped">כתוביות HDMI נעצרו</string>
+    <string name="hdmi_subtitles_permission">צריך הרשאה להציג חלון מעל אפליקציות אחרות.\n\nבטלוויזיה בלי מסך הגדרה לזה, הרץ ממחשב:\nadb shell appops set com.metallic.chiaki SYSTEM_ALERT_WINDOW allow</string>
+    <string name="hdmi_subtitles_open_settings">פתח הגדרות</string>
 </resources>

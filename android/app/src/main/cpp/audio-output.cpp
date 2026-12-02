@@ -9,6 +9,16 @@
 
 #include <oboe/Oboe.h>
 
+#include <atomic>
+#include <string.h>
+
+static std::atomic<bool> g_audio_muted(false);
+
+extern "C" void android_chiaki_audio_output_set_muted(int muted)
+{
+	g_audio_muted.store(muted != 0);
+}
+
 #define BUFFER_CHUNK_SIZE 1024
 #define BUFFER_CHUNKS_COUNT 32
 
@@ -109,6 +119,9 @@ oboe::DataCallbackResult AudioOutputCallback::onAudioReady(oboe::AudioStream *st
 		CHIAKI_LOGV(audio_output->log, "Audio Output Buffer Underflow!");
 		memset(buf + buf_size_delivered, 0, buf_size_requested - buf_size_delivered);
 	}
+
+	if(g_audio_muted.load())
+		memset(buf, 0, buf_size_requested);
 
 	return oboe::DataCallbackResult::Continue;
 }

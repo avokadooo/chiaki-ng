@@ -2,6 +2,7 @@
 package com.metallic.chiaki.stream
 
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Rect
 import android.os.Handler
@@ -26,7 +27,16 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-class SubtitleTranslator(private val surfaceView: SurfaceView, private val subtitleView: TextView)
+/**
+ * Reads the subtitle strip of the decoded stream (PixelCopy of the whole frame, then a crop),
+ * runs OCR + EN->HE translation on-device and shows the result in [subtitleView].
+ * [frameWidth]/[frameHeight] = the stream resolution (the frame is scaled to at most 1920 wide).
+ */
+class SubtitleTranslator(
+	private val surfaceView: SurfaceView,
+	private val subtitleView: TextView,
+	frameWidth: Int = 1280,
+	frameHeight: Int = 720)
 {
 	companion object
 	{
@@ -36,7 +46,7 @@ class SubtitleTranslator(private val surfaceView: SurfaceView, private val subti
 		var REGION_TOP = 0.72f
 		var REGION_BOTTOM = 0.96f
 		private const val TICK_MS = 350L
-		private const val MAX_CAPTURE_WIDTH = 1280
+		private const val MAX_FRAME_WIDTH = 1920
 		private const val CHANGE_THRESHOLD = 6.0
 		private const val EMPTY_TICKS_TO_HIDE = 3
 		private const val SIMILARITY_SKIP = 0.85
@@ -60,7 +70,18 @@ class SubtitleTranslator(private val surfaceView: SurfaceView, private val subti
 	@Volatile private var modelReady = false
 	@Volatile private var downloading = false
 
-	private var captureBitmap: Bitmap? = null
+	private val frameW: Int
+	private val frameH: Int
+	init
+	{
+		val fw = if(frameWidth > 0) frameWidth else 1280
+		val fh = if(frameHeight > 0) frameHeight else 720
+		val scale = min(1f, MAX_FRAME_WIDTH.toFloat() / fw)
+		frameW = max(16, (fw * scale).toInt())
+		frameH = max(9, (fh * scale).toInt())
+	}
+	private var frameBitmap: Bitmap? = null
+	private var stripBitmap: Bitmap? = null
 	private var lastFingerprint: IntArray? = null
 	private var lastSource = ""
 	private var emptyTicks = 0
@@ -106,25 +127,13 @@ class SubtitleTranslator(private val surfaceView: SurfaceView, private val subti
 
 	private fun capture()
 	{
-		val w = surfaceView.width
-		val h = surfaceView.height
-		if(w <= 0 || h <= 0 || !surfaceView.holder.surface.isValid) return
-		val src = Rect((w * REGION_LEFT).toInt(), (h * REGION_TOP).toInt(),
-			(w * REGION_RIGHT).toInt(), (h * REGION_BOTTOM).toInt())
-		if(src.width() <= 0 || src.height() <= 0) return
-		val scale = min(1f, MAX_CAPTURE_WIDTH.toFloat() / src.width())
-		val bw = max(1, (src.width() * scale).toInt())
-		val bh = max(1, (src.height() * scale).toInt())
-		val old = captureBitmap
-		val bmp: Bitmap = if(old != null && old.width == bw && old.height == bh) old else {
-			old?.recycle()
-			Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888).also { captureBitmap = it }
-		}
+		if(surfaceView.width <= 0 || surfaceView.height <= 0 || !surfaceView.holder.surface.isValid) return
+		val frame = frameBitmap ?: Bitmap.createBitmap(frameW, frameH, Bitmap.Config.ARGB_8888).also { frameBitmap = it }
 		busy = true
 		try
 		{
-			PixelCopy.request(surfaceView, src, bmp, { result ->
-				if(result == PixelCopy.SUCCESS) onFrame(bmp) else busy = false
+			PixelCopy.request(surfaceView, frame, { result ->
+				if(result == PixelCopy.SUCCESS) onFrame(crop(frame)) else busy = false
 			}, workHandler)
 		}
 		catch(e: Exception)
@@ -132,6 +141,21 @@ class SubtitleTranslator(private val surfaceView: SurfaceView, private val subti
 			Log.w(TAG, "PixelCopy failed", e)
 			busy = false
 		}
+	}
+
+	private fun crop(frame: Bitmap): Bitmap
+	{
+		val src = Rect((frame.width * REGION_LEFT).toInt(), (frame.height * REGION_TOP).toInt(),
+			(frame.width * REGION_RIGHT).toInt(), (frame.height * REGION_BOTTOM).toInt())
+		val w = max(1, src.width())
+		val h = max(1, src.height())
+		val old = stripBitmap
+		val strip = if(old != null && old.width == w && old.height == h) old else {
+			old?.recycle()
+			Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { stripBitmap = it }
+		}
+		Canvas(strip).drawBitmap(frame, src, Rect(0, 0, w, h), null)
+		return strip
 	}
 
 	private fun onFrame(bmp: Bitmap)
@@ -191,7 +215,7 @@ class SubtitleTranslator(private val surfaceView: SurfaceView, private val subti
 			.addOnFailureListener(workExecutor) { Log.w(TAG, "Translate failed", it); busy = false }
 	}
 
-	private fun showText(text: String?)
+	fun showText(text: String?)
 	{
 		mainHandler.post {
 			if(text.isNullOrBlank())
