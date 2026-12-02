@@ -13,6 +13,14 @@
             app:fragment="com.metallic.chiaki.settings.SettingsRegisteredHostsFragment"
             app:icon="@drawable/ic_console_simple"/>
 
+        <ListPreference
+            app:key="@string/preferences_subtitle_size_key"
+            app:title="@string/subtitle_size_title"
+            app:entries="@array/subtitle_size_names"
+            app:entryValues="@array/subtitle_size_values"
+            app:defaultValue="32"
+            app:useSimpleSummaryProvider="true" />
+
         <SwitchPreference
             app:key="@string/preferences_swap_cross_moon_key"
             app:title="@string/preferences_swap_cross_moon_title"

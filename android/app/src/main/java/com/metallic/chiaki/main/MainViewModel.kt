@@ -44,6 +44,15 @@ class MainViewModel(val database: AppDatabase, val preferences: Preferences): Vi
 		discoveryManager.discoveryActive.asLiveData()
 	}
 
+	fun deleteRegisteredHost(registeredHost: com.metallic.chiaki.common.RegisteredHost)
+	{
+		viewModelScope.launch(Dispatchers.IO) {
+			try {
+				database.registeredHostDao().delete(registeredHost)
+			} catch(_: Exception) {}
+		}
+	}
+
 	fun deleteManualHost(manualHost: ManualHost)
 	{
 		viewModelScope.launch(Dispatchers.IO) {

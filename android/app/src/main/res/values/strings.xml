@@ -134,4 +134,30 @@
     <string name="hdmi_subtitles_stopped">כתוביות HDMI נעצרו</string>
     <string name="hdmi_subtitles_permission">צריך הרשאה להציג חלון מעל אפליקציות אחרות.\n\nבטלוויזיה בלי מסך הגדרה לזה, הרץ ממחשב:\nadb shell appops set com.metallic.chiaki SYSTEM_ALERT_WINDOW allow</string>
     <string name="hdmi_subtitles_open_settings">פתח הגדרות</string>
+    <string name="host_action_hdmi">🎮  משחק ב-HDMI עם כתוביות בעברית</string>
+    <string name="host_action_hdmi_stop">⏹  עצור כתוביות HDMI</string>
+    <string name="host_action_stream">📺  משחק בתוך האפליקציה (Remote Play)</string>
+    <string name="host_action_subtitle_size">🔤  גודל כתוביות</string>
+    <string name="host_action_wakeup">⏰  הערת הקונסולה ממצב מנוחה</string>
+    <string name="host_action_reregister">🔁  רישום מחדש (למשל חשבון PSN אחר)</string>
+    <string name="host_action_unregister">🗑  מחיקת הרישום של הקונסולה</string>
+    <string name="host_action_unregister_confirm">למחוק את הרישום של %s? אפשר לרשום שוב אחר כך.</string>
+    <string name="host_action_unregistered">הרישום נמחק. לחץ על הקונסולה כדי לרשום מחדש.</string>
+    <string name="subtitle_size_title">גודל כתוביות</string>
+    <string name="registered_host_delete_hint">לחץ OK כדי למחוק</string>
+    <string name="preferences_subtitle_size_key">subtitle_size</string>
+    <string-array name="subtitle_size_names">
+        <item>קטן</item>
+        <item>בינוני</item>
+        <item>גדול</item>
+        <item>גדול מאוד</item>
+        <item>ענק</item>
+    </string-array>
+    <string-array name="subtitle_size_values">
+        <item>20</item>
+        <item>26</item>
+        <item>32</item>
+        <item>40</item>
+        <item>50</item>
+    </string-array>
 </resources>

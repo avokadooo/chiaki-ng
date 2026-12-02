@@ -84,7 +84,10 @@ class SubtitleTranslator(
 		if(!modelReady && !downloading)
 		{
 			downloading = true
-			showText("מוריד מודל תרגום…")
+			// only say "downloading" when the model is really missing (it is kept after the first time)
+			com.google.mlkit.common.model.RemoteModelManager.getInstance()
+				.isModelDownloaded(com.google.mlkit.nl.translate.TranslateRemoteModel.Builder(TranslateLanguage.HEBREW).build())
+				.addOnSuccessListener { present -> if(!present && !modelReady) showText("מוריד מודל תרגום… (פעם אחת בלבד)") }
 			translator.downloadModelIfNeeded(DownloadConditions.Builder().build())
 				.addOnSuccessListener { modelReady = true; downloading = false; showText(null) }
 				.addOnFailureListener {

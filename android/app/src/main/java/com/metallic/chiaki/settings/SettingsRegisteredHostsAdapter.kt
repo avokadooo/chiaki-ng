@@ -8,7 +8,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.metallic.chiaki.common.RegisteredHost
 import com.metallic.chiaki.databinding.ItemRegisteredHostBinding
 
-class SettingsRegisteredHostsAdapter: RecyclerView.Adapter<SettingsRegisteredHostsAdapter.ViewHolder>()
+class SettingsRegisteredHostsAdapter(private val clickCallback: (RegisteredHost) -> Unit = {}): RecyclerView.Adapter<SettingsRegisteredHostsAdapter.ViewHolder>()
 {
 	class ViewHolder(val binding: ItemRegisteredHostBinding): RecyclerView.ViewHolder(binding.root)
 
@@ -28,6 +28,10 @@ class SettingsRegisteredHostsAdapter: RecyclerView.Adapter<SettingsRegisteredHos
 	{
 		val host = hosts[position]
 		holder.binding.nameTextView.text = "${host.serverNickname} (${if(host.target.isPS5) "PS5" else "PS4"})"
-		holder.binding.summaryTextView.text = host.serverMac.toString()
+		holder.binding.summaryTextView.text = host.serverMac.toString() + "\n" +
+			holder.itemView.context.getString(com.metallic.chiaki.R.string.registered_host_delete_hint)
+		holder.itemView.isFocusable = true
+		holder.itemView.isClickable = true
+		holder.itemView.setOnClickListener { clickCallback(host) }
 	}
 }

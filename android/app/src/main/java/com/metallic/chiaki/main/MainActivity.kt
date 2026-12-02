@@ -174,48 +174,101 @@ class MainActivity : AppCompatActivity()
 		}
 	}
 
+	/** OK on a console card: registered → one big remote-friendly action list, otherwise register it. */
 	private fun hostTriggered(host: DisplayHost)
 	{
 		val registeredHost = host.registeredHost
-		if(registeredHost != null)
+		if(registeredHost == null)
 		{
-			fun connect() {
-				// one stream at a time: the in-app stream replaces the HDMI subtitle stream
-				com.metallic.chiaki.stream.HdmiSubtitleService.stop(this)
-				val connectInfo = ConnectInfo(host.isPS5, host.host, registeredHost.rpRegistKey, registeredHost.rpKey, Preferences(this).videoProfile)
-				Intent(this, StreamActivity::class.java).let {
-					it.putExtra(StreamActivity.EXTRA_CONNECT_INFO, connectInfo)
-					startActivity(it)
-				}
-			}
-
-			if(host is DiscoveredDisplayHost && host.discoveredHost.state == DiscoveryHost.State.STANDBY)
-			{
-				MaterialAlertDialogBuilder(this)
-					.setMessage(R.string.alert_message_standby_wakeup)
-					.setPositiveButton(R.string.action_wakeup) { _, _ ->
-						wakeupHost(host)
-					}
-					.setNeutralButton(R.string.action_connect_immediately) { _, _ ->
-						connect()
-					}
-					.setNegativeButton(R.string.action_connect_cancel_connect) { _, _ -> }
-					.create()
-					.show()
-			}
-			else
-				connect()
+			startRegistration(host)
+			return
 		}
-		else
-		{
-			Intent(this, RegistActivity::class.java).let {
-				it.putExtra(RegistActivity.EXTRA_HOST, host.host)
-				it.putExtra(RegistActivity.EXTRA_BROADCAST, false)
-				if(host is ManualDisplayHost)
-					it.putExtra(RegistActivity.EXTRA_ASSIGN_MANUAL_HOST_ID, host.manualHost.id)
+
+		val hdmiRunning = com.metallic.chiaki.stream.HdmiSubtitleService.isRunning
+		val actions = mutableListOf<Pair<String, () -> Unit>>(
+			getString(if(hdmiRunning) R.string.host_action_hdmi_stop else R.string.host_action_hdmi) to { hdmiSubtitles(host) },
+			getString(R.string.host_action_stream) to { streamInApp(host) },
+			getString(R.string.host_action_subtitle_size) to { chooseSubtitleSize() },
+			getString(R.string.host_action_wakeup) to { wakeupHost(host) },
+			getString(R.string.host_action_reregister) to { startRegistration(host) },
+			getString(R.string.host_action_unregister) to { unregister(host) })
+		MaterialAlertDialogBuilder(this)
+			.setTitle(host.name ?: host.host)
+			.setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }
+			.setNegativeButton(android.R.string.cancel) { _, _ -> }
+			.show()
+	}
+
+	private fun streamInApp(host: DisplayHost)
+	{
+		val registeredHost = host.registeredHost ?: return
+		fun connect() {
+			// one stream at a time: the in-app stream replaces the HDMI subtitle stream
+			com.metallic.chiaki.stream.HdmiSubtitleService.stop(this)
+			val connectInfo = ConnectInfo(host.isPS5, host.host, registeredHost.rpRegistKey, registeredHost.rpKey, Preferences(this).videoProfile)
+			Intent(this, StreamActivity::class.java).let {
+				it.putExtra(StreamActivity.EXTRA_CONNECT_INFO, connectInfo)
 				startActivity(it)
 			}
 		}
+
+		if(host is DiscoveredDisplayHost && host.discoveredHost.state == DiscoveryHost.State.STANDBY)
+		{
+			MaterialAlertDialogBuilder(this)
+				.setMessage(R.string.alert_message_standby_wakeup)
+				.setPositiveButton(R.string.action_wakeup) { _, _ ->
+					wakeupHost(host)
+				}
+				.setNeutralButton(R.string.action_connect_immediately) { _, _ ->
+					connect()
+				}
+				.setNegativeButton(R.string.action_connect_cancel_connect) { _, _ -> }
+				.create()
+				.show()
+		}
+		else
+			connect()
+	}
+
+	private fun startRegistration(host: DisplayHost)
+	{
+		Intent(this, RegistActivity::class.java).let {
+			it.putExtra(RegistActivity.EXTRA_HOST, host.host)
+			it.putExtra(RegistActivity.EXTRA_BROADCAST, false)
+			if(host is ManualDisplayHost)
+				it.putExtra(RegistActivity.EXTRA_ASSIGN_MANUAL_HOST_ID, host.manualHost.id)
+			startActivity(it)
+		}
+	}
+
+	private fun unregister(host: DisplayHost)
+	{
+		val registeredHost = host.registeredHost ?: return
+		MaterialAlertDialogBuilder(this)
+			.setMessage(getString(R.string.host_action_unregister_confirm, host.name ?: host.host))
+			.setPositiveButton(R.string.action_delete) { _, _ ->
+				com.metallic.chiaki.stream.HdmiSubtitleService.stop(this)
+				viewModel.deleteRegisteredHost(registeredHost)
+				android.widget.Toast.makeText(this, R.string.host_action_unregistered, android.widget.Toast.LENGTH_LONG).show()
+			}
+			.setNegativeButton(R.string.action_keep) { _, _ -> }
+			.show()
+	}
+
+	private fun chooseSubtitleSize()
+	{
+		val prefs = Preferences(this)
+		val names = resources.getStringArray(R.array.subtitle_size_names)
+		val values = resources.getStringArray(R.array.subtitle_size_values).map { it.toInt() }
+		val current = values.indexOf(prefs.subtitleSizeSp).coerceAtLeast(0)
+		MaterialAlertDialogBuilder(this)
+			.setTitle(R.string.subtitle_size_title)
+			.setSingleChoiceItems(names, current) { dialog, which ->
+				prefs.subtitleSizeSp = values[which]
+				dialog.dismiss()
+			}
+			.setNegativeButton(android.R.string.cancel) { _, _ -> }
+			.show()
 	}
 
 	private fun hdmiSubtitles(host: DisplayHost)

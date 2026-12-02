@@ -99,6 +99,12 @@ class Preferences(context: Context)
 		get() = sharedPreferences.getBoolean(swapCrossMoonKey, false)
 		set(value) { sharedPreferences.edit().putBoolean(swapCrossMoonKey, value).apply() }
 
+	val subtitleSizeKey get() = resources.getString(R.string.preferences_subtitle_size_key)
+	/** Size of the translated subtitles, in sp. */
+	var subtitleSizeSp: Int
+		get() = sharedPreferences.getString(subtitleSizeKey, "32")?.toIntOrNull() ?: 32
+		set(value) { sharedPreferences.edit().putString(subtitleSizeKey, value.toString()).apply() }
+
 	val resolutionKey get() = resources.getString(R.string.preferences_resolution_key)
 	var resolution
 		get() = sharedPreferences.getString(resolutionKey, resolutionDefault.value)?.let { value ->

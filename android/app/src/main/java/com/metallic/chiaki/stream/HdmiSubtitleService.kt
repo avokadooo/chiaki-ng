@@ -136,7 +136,7 @@ class HdmiSubtitleService : Service()
 			gravity = Gravity.CENTER
 			textDirection = View.TEXT_DIRECTION_RTL
 			setTextColor(0xFFFFFFFF.toInt())
-			setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
+			setTextSize(TypedValue.COMPLEX_UNIT_SP, Preferences(this@HdmiSubtitleService).subtitleSizeSp.toFloat())
 			setTypeface(typeface, android.graphics.Typeface.BOLD)
 			setShadowLayer(4f, 0f, 0f, 0xFF000000.toInt())
 			visibility = View.GONE
