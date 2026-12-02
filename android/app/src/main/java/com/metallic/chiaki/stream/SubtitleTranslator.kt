@@ -40,7 +40,7 @@ class SubtitleTranslator(
 		var REGION = SubtitleRegion(0.15f, 0.72f, 0.85f, 0.96f)
 		private const val TICK_MS = 350L
 		private const val BUSY_TIMEOUT_MS = 3000L
-		private const val CHANGE_THRESHOLD = 6.0
+		private const val CHANGE_THRESHOLD = 4.0 // low enough that a short word ("Yes.") appearing counts as a change
 		private const val EMPTY_TICKS_TO_HIDE = 3
 		private const val SIMILARITY_SKIP = 0.85
 	}
@@ -238,9 +238,12 @@ class SubtitleTranslator(
 
 	private fun looksLikeSubtitle(t: String): Boolean
 	{
-		if(t.length < 4) return false
+		// Short lines count too ("Yes.", "No!", "Go!"): at least 2 letters, mostly letters.
 		val letters = t.count { it.isLetter() }
-		return letters >= 4 && letters.toFloat() / t.length > 0.5f && t.contains(' ')
+		if(letters < 2) return false
+		if(letters.toFloat() / t.length <= 0.5f) return false
+		if(!t.contains(' ') && letters > 14) return false // one long "word" = OCR noise, not speech
+		return true
 	}
 
 	private fun normalize(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
