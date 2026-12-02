@@ -51,6 +51,7 @@ class StreamActivity : AppCompatActivity()
 
 	private lateinit var viewModel: StreamViewModel
 	private lateinit var binding: ActivityStreamBinding
+	private var subtitleTranslator: SubtitleTranslator? = null
 	private lateinit var insetsController: WindowInsetsControllerCompat
 
 	private val uiVisibilityHandler = Handler(Looper.getMainLooper())
@@ -117,6 +118,7 @@ class StreamActivity : AppCompatActivity()
 
 		//viewModel.session.attachToTextureView(textureView)
 		viewModel.session.attachToSurfaceView(binding.surfaceView)
+		subtitleTranslator = SubtitleTranslator(binding.surfaceView, binding.subtitleView)
 		viewModel.session.state.observe(this, Observer { this.stateChanged(it) })
 		adjustStreamViewAspect()
 
@@ -158,11 +160,13 @@ class StreamActivity : AppCompatActivity()
 		super.onResume()
 		hideSystemUI()
 		viewModel.session.resume()
+		subtitleTranslator?.start()
 	}
 
 	override fun onPause()
 	{
 		super.onPause()
+		subtitleTranslator?.stop()
 		viewModel.session.pause()
 	}
 
@@ -170,6 +174,8 @@ class StreamActivity : AppCompatActivity()
 	{
 		super.onDestroy()
 		controlsJob?.cancel()
+		subtitleTranslator?.release()
+		subtitleTranslator = null
 	}
 
 	private fun reconnect()
