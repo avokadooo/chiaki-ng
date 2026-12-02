@@ -68,6 +68,7 @@ class HdmiSubtitleService : Service()
 	private var translator: SubtitleTranslator? = null
 	private var overlayRoot: View? = null
 	private var stateObserver: Observer<StreamState>? = null
+	private val frameSources = mutableListOf<FrameSource>()
 
 	override fun onBind(intent: Intent?): IBinder? = null
 
@@ -121,10 +122,10 @@ class HdmiSubtitleService : Service()
 		val wm = getSystemService(WindowManager::class.java)
 		val root = FrameLayout(this)
 
-		// The stream is decoded into a tiny SurfaceView: practically invisible, but PixelCopy still
-		// reads the full decoded frame from its buffer.
 		val videoW = connectInfo.videoProfile.width
 		val videoH = connectInfo.videoProfile.height
+
+		// Fallback only: a tiny SurfaceView (practically invisible) that PixelCopy can read.
 		val surfaceView = SurfaceView(this)
 		surfaceView.holder.setFixedSize(videoW, videoH)
 		root.addView(surfaceView, FrameLayout.LayoutParams(2, 2, Gravity.TOP or Gravity.START))
@@ -148,6 +149,20 @@ class HdmiSubtitleService : Service()
 			bottomMargin = dp(60f)
 		})
 
+		// Diagnostics line (top-left, small): frames, brightness, what OCR read.
+		val debugView = TextView(this).apply {
+			setBackgroundColor(0x99000000.toInt())
+			setTextColor(0xFFFFFF00.toInt())
+			setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+			setPadding(dp(6f), dp(3f), dp(6f), dp(3f))
+			textDirection = View.TEXT_DIRECTION_LTR
+		}
+		root.addView(debugView, FrameLayout.LayoutParams(
+			dp(420f), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply {
+			topMargin = dp(8f)
+			marginStart = dp(8f)
+		})
+
 		@Suppress("DEPRECATION")
 		val type = if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
 			WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -162,9 +177,13 @@ class HdmiSubtitleService : Service()
 		overlayRoot = root
 
 		val streamSession = StreamSession(connectInfo, LogManager(this), false, StreamInput(this, Preferences(this)))
-		streamSession.attachToSurfaceView(surfaceView)
 		session = streamSession
-		val tr = SubtitleTranslator(surfaceView, subtitleView, videoW, videoH)
+
+		// Preferred: the decoder renders straight into an ImageReader and we read the luma plane.
+		val readerSource = ImageReaderFrameSource(videoW, videoH)
+		frameSources.add(readerSource)
+		streamSession.setOutputSurface(readerSource.surface)
+		val tr = SubtitleTranslator(readerSource, subtitleView, debugView)
 		translator = tr
 
 		tr.showText(getString(R.string.hdmi_subtitles_connecting))
@@ -175,6 +194,16 @@ class HdmiSubtitleService : Service()
 				{
 					tr.showText(getString(R.string.hdmi_subtitles_connected))
 					subtitleView.postDelayed({ tr.showText(null); tr.start() }, 4000)
+					// No frames from the ImageReader after a while: decode into the SurfaceView instead.
+					subtitleView.postDelayed({
+						if(session != null && readerSource.frameCount == 0L && surfaceView.holder.surface.isValid)
+						{
+							val viewSource = SurfaceViewFrameSource(surfaceView, videoW, videoH)
+							frameSources.add(viewSource)
+							streamSession.setOutputSurface(surfaceView.holder.surface)
+							tr.source = viewSource
+						}
+					}, 8000)
 				}
 				is StreamStateLoginPinRequest -> fail(getString(R.string.hdmi_subtitles_pin))
 				is StreamStateCreateError -> fail(getString(R.string.hdmi_subtitles_error, state.error.errorCode.toString()))
@@ -202,6 +231,8 @@ class HdmiSubtitleService : Service()
 		translator = null
 		session?.shutdown()
 		session = null
+		frameSources.forEach { it.release() }
+		frameSources.clear()
 		ChiakiAudio.setMuted(false)
 		overlayRoot?.let { getSystemService(WindowManager::class.java).removeView(it) }
 		overlayRoot = null

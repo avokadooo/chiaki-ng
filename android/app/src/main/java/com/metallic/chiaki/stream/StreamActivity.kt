@@ -118,8 +118,9 @@ class StreamActivity : AppCompatActivity()
 
 		//viewModel.session.attachToTextureView(textureView)
 		viewModel.session.attachToSurfaceView(binding.surfaceView)
-		subtitleTranslator = SubtitleTranslator(binding.surfaceView, binding.subtitleView,
-			connectInfo.videoProfile.width, connectInfo.videoProfile.height)
+		subtitleTranslator = SubtitleTranslator(
+			SurfaceViewFrameSource(binding.surfaceView, connectInfo.videoProfile.width, connectInfo.videoProfile.height),
+			binding.subtitleView)
 		viewModel.session.state.observe(this, Observer { this.stateChanged(it) })
 		adjustStreamViewAspect()
 

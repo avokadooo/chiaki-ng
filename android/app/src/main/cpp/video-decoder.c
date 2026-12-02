@@ -63,10 +63,18 @@ void android_chiaki_video_decoder_set_surface(AndroidChiakiVideoDecoder *decoder
 
 	if(!surface)
 	{
+		// kill_decoder() takes codec_mutex itself (not recursive): release it first,
+		// otherwise removing the surface (leaving the stream screen) deadlocks.
+		chiaki_mutex_unlock(&decoder->codec_mutex);
 		if(decoder->codec)
 		{
 			kill_decoder(decoder);
 			CHIAKI_LOGI(decoder->log, "Decoder shut down after surface was removed");
+		}
+		if(decoder->window)
+		{
+			ANativeWindow_release(decoder->window);
+			decoder->window = NULL;
 		}
 		return;
 	}

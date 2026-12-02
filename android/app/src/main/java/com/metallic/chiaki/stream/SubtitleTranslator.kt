@@ -2,16 +2,13 @@
 package com.metallic.chiaki.stream
 
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Rect
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.util.LruCache
-import android.view.PixelCopy
-import android.view.SurfaceView
 import android.view.View
 import android.widget.TextView
 import com.google.mlkit.common.model.DownloadConditions
@@ -28,25 +25,21 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Reads the subtitle strip of the decoded stream (PixelCopy of the whole frame, then a crop),
- * runs OCR + EN->HE translation on-device and shows the result in [subtitleView].
- * [frameWidth]/[frameHeight] = the stream resolution (the frame is scaled to at most 1920 wide).
+ * Every [TICK_MS]: takes the subtitle strip of the latest frame from [source], runs OCR when it changed,
+ * translates EN->HE on-device and shows the result in [subtitleView].
+ * [debugView], when given, shows a one-line diagnostics readout.
  */
 class SubtitleTranslator(
-	private val surfaceView: SurfaceView,
+	@Volatile var source: FrameSource,
 	private val subtitleView: TextView,
-	frameWidth: Int = 1280,
-	frameHeight: Int = 720)
+	private val debugView: TextView? = null)
 {
 	companion object
 	{
 		private const val TAG = "SubtitleTranslator"
-		var REGION_LEFT = 0.15f
-		var REGION_RIGHT = 0.85f
-		var REGION_TOP = 0.72f
-		var REGION_BOTTOM = 0.96f
+		var REGION = SubtitleRegion(0.15f, 0.72f, 0.85f, 0.96f)
 		private const val TICK_MS = 350L
-		private const val MAX_FRAME_WIDTH = 1920
+		private const val BUSY_TIMEOUT_MS = 3000L
 		private const val CHANGE_THRESHOLD = 6.0
 		private const val EMPTY_TICKS_TO_HIDE = 3
 		private const val SIMILARITY_SKIP = 0.85
@@ -67,28 +60,26 @@ class SubtitleTranslator(
 
 	@Volatile private var running = false
 	@Volatile private var busy = false
+	@Volatile private var busySince = 0L
 	@Volatile private var modelReady = false
 	@Volatile private var downloading = false
+	@Volatile private var released = false
 
-	private val frameW: Int
-	private val frameH: Int
-	init
-	{
-		val fw = if(frameWidth > 0) frameWidth else 1280
-		val fh = if(frameHeight > 0) frameHeight else 720
-		val scale = min(1f, MAX_FRAME_WIDTH.toFloat() / fw)
-		frameW = max(16, (fw * scale).toInt())
-		frameH = max(9, (fh * scale).toInt())
-	}
-	private var frameBitmap: Bitmap? = null
-	private var stripBitmap: Bitmap? = null
 	private var lastFingerprint: IntArray? = null
 	private var lastSource = ""
 	private var emptyTicks = 0
 
+	// diagnostics
+	@Volatile private var missedFrames = 0L
+	@Volatile private var ocrRuns = 0L
+	@Volatile private var lastLuma = -1
+	@Volatile private var lastOcr = ""
+	@Volatile private var lastTranslation = ""
+	@Volatile private var lastError = ""
+
 	fun start()
 	{
-		if(running) return
+		if(running || released) return
 		running = true
 		if(!modelReady && !downloading)
 		{
@@ -96,7 +87,12 @@ class SubtitleTranslator(
 			showText("מוריד מודל תרגום…")
 			translator.downloadModelIfNeeded(DownloadConditions.Builder().build())
 				.addOnSuccessListener { modelReady = true; downloading = false; showText(null) }
-				.addOnFailureListener { Log.e(TAG, "Model download failed", it); downloading = false; showText("שגיאה בהורדת מודל התרגום") }
+				.addOnFailureListener {
+					Log.e(TAG, "Model download failed", it)
+					downloading = false
+					lastError = "model: ${it.message}"
+					showText("שגיאה בהורדת מודל התרגום")
+				}
 		}
 		workHandler.post(tick)
 	}
@@ -110,6 +106,7 @@ class SubtitleTranslator(
 	fun release()
 	{
 		stop()
+		released = true
 		recognizer.close()
 		translator.close()
 		workThread.quitSafely()
@@ -120,47 +117,33 @@ class SubtitleTranslator(
 		override fun run()
 		{
 			if(!running) return
+			if(busy && SystemClock.elapsedRealtime() - busySince > BUSY_TIMEOUT_MS)
+				busy = false // a frame request that never came back must not block forever
 			if(modelReady && !busy) capture()
+			updateDebug()
 			workHandler.postDelayed(this, TICK_MS)
 		}
 	}
 
 	private fun capture()
 	{
-		if(surfaceView.width <= 0 || surfaceView.height <= 0 || !surfaceView.holder.surface.isValid) return
-		val frame = frameBitmap ?: Bitmap.createBitmap(frameW, frameH, Bitmap.Config.ARGB_8888).also { frameBitmap = it }
 		busy = true
-		try
-		{
-			PixelCopy.request(surfaceView, frame, { result ->
-				if(result == PixelCopy.SUCCESS) onFrame(crop(frame)) else busy = false
-			}, workHandler)
+		busySince = SystemClock.elapsedRealtime()
+		source.request(REGION, workHandler) { bmp ->
+			if(bmp == null)
+			{
+				missedFrames++
+				busy = false
+			}
+			else
+				onFrame(bmp)
 		}
-		catch(e: Exception)
-		{
-			Log.w(TAG, "PixelCopy failed", e)
-			busy = false
-		}
-	}
-
-	private fun crop(frame: Bitmap): Bitmap
-	{
-		val src = Rect((frame.width * REGION_LEFT).toInt(), (frame.height * REGION_TOP).toInt(),
-			(frame.width * REGION_RIGHT).toInt(), (frame.height * REGION_BOTTOM).toInt())
-		val w = max(1, src.width())
-		val h = max(1, src.height())
-		val old = stripBitmap
-		val strip = if(old != null && old.width == w && old.height == h) old else {
-			old?.recycle()
-			Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { stripBitmap = it }
-		}
-		Canvas(strip).drawBitmap(frame, src, Rect(0, 0, w, h), null)
-		return strip
 	}
 
 	private fun onFrame(bmp: Bitmap)
 	{
 		val fp = fingerprint(bmp)
+		lastLuma = fp.average().toInt()
 		val prev = lastFingerprint
 		lastFingerprint = fp
 		if(prev != null && meanDiff(prev, fp) < CHANGE_THRESHOLD)
@@ -168,15 +151,21 @@ class SubtitleTranslator(
 			busy = false
 			return
 		}
+		ocrRuns++
 		recognizer.process(InputImage.fromBitmap(bmp, 0))
 			.addOnSuccessListener(workExecutor) { result ->
 				val text = result.textBlocks.flatMap { it.lines }
 					.sortedBy { it.boundingBox?.top ?: 0 }
 					.joinToString(" ") { it.text }
 					.replace(Regex("\\s+"), " ").trim()
+				lastOcr = text
 				onOcrText(text)
 			}
-			.addOnFailureListener(workExecutor) { Log.w(TAG, "OCR failed", it); busy = false }
+			.addOnFailureListener(workExecutor) {
+				Log.w(TAG, "OCR failed", it)
+				lastError = "ocr: ${it.message}"
+				busy = false
+			}
 	}
 
 	private fun onOcrText(text: String)
@@ -202,6 +191,7 @@ class SubtitleTranslator(
 		val cached = cache.get(text)
 		if(cached != null)
 		{
+			lastTranslation = cached
 			showText(cached)
 			busy = false
 			return
@@ -209,10 +199,15 @@ class SubtitleTranslator(
 		translator.translate(text)
 			.addOnSuccessListener(workExecutor) { tr ->
 				cache.put(text, tr)
+				lastTranslation = tr
 				if(lastSource == text) showText(tr)
 				busy = false
 			}
-			.addOnFailureListener(workExecutor) { Log.w(TAG, "Translate failed", it); busy = false }
+			.addOnFailureListener(workExecutor) {
+				Log.w(TAG, "Translate failed", it)
+				lastError = "translate: ${it.message}"
+				busy = false
+			}
 	}
 
 	fun showText(text: String?)
@@ -226,6 +221,16 @@ class SubtitleTranslator(
 				subtitleView.visibility = View.VISIBLE
 			}
 		}
+	}
+
+	private fun updateDebug()
+	{
+		val view = debugView ?: return
+		val line = "${source.name} frames=${source.frameCount} miss=$missedFrames luma=$lastLuma " +
+			"ocr#=$ocrRuns model=${if(modelReady) "ok" else if(downloading) "dl" else "no"}\n" +
+			"EN: ${lastOcr.take(60)}\nHE: ${lastTranslation.take(60)}" +
+			(if(lastError.isNotEmpty()) "\nERR: ${lastError.take(80)}" else "")
+		mainHandler.post { view.text = line }
 	}
 
 	private fun looksLikeSubtitle(t: String): Boolean

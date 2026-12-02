@@ -93,6 +93,13 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
 		}
 	}
 
+	/** Decode into [surface] directly (e.g. an ImageReader), without a view. */
+	fun setOutputSurface(surface: Surface?)
+	{
+		this.surface = surface
+		session?.setSurface(surface)
+	}
+
 	fun attachToSurfaceView(surfaceView: SurfaceView)
 	{
 		surfaceView.holder.addCallback(object: SurfaceHolder.Callback {
