@@ -102,8 +102,8 @@ class Preferences(context: Context)
 	val subtitleSizeKey get() = resources.getString(R.string.preferences_subtitle_size_key)
 	/** Size of the translated subtitles, in sp. */
 	var subtitleSizeSp: Int
-		get() = sharedPreferences.getString(subtitleSizeKey, "32")?.toIntOrNull() ?: 32
-		set(value) { sharedPreferences.edit().putString(subtitleSizeKey, value.toString()).apply() }
+		get() = sharedPreferences.getString(subtitleSizeKey, "26")?.toIntOrNull() ?: 26
+		set(value) { sharedPreferences.edit().putString(subtitleSizeKey, value.toString()).commit() }
 
 	val subtitleDebugKey get() = resources.getString(R.string.preferences_subtitle_debug_key)
 	var subtitleDebug: Boolean

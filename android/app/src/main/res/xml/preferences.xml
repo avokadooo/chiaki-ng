@@ -18,7 +18,7 @@
             app:title="@string/subtitle_size_title"
             app:entries="@array/subtitle_size_names"
             app:entryValues="@array/subtitle_size_values"
-            app:defaultValue="32"
+            app:defaultValue="26"
             app:useSimpleSummaryProvider="true" />
 
         <SwitchPreference

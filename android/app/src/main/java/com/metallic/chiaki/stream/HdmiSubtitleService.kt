@@ -69,6 +69,14 @@ class HdmiSubtitleService : Service()
 	private var overlayRoot: View? = null
 	private var stateObserver: Observer<StreamState>? = null
 	private val frameSources = mutableListOf<FrameSource>()
+	private var subtitleTextView: TextView? = null
+	// The size can be changed while the overlay is up: apply it right away.
+	private val prefsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+		if(key == getString(R.string.preferences_subtitle_size_key))
+			subtitleTextView?.post {
+				subtitleTextView?.setTextSize(TypedValue.COMPLEX_UNIT_SP, Preferences(this).subtitleSizeSp.toFloat())
+			}
+	}
 
 	override fun onBind(intent: Intent?): IBinder? = null
 
@@ -141,6 +149,8 @@ class HdmiSubtitleService : Service()
 			setShadowLayer(4f, 0f, 0f, 0xFF000000.toInt())
 			visibility = View.GONE
 		}
+		subtitleTextView = subtitleView
+		androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).registerOnSharedPreferenceChangeListener(prefsListener)
 		root.addView(subtitleView, FrameLayout.LayoutParams(
 			FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
 			Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
@@ -227,6 +237,8 @@ class HdmiSubtitleService : Service()
 
 	override fun onDestroy()
 	{
+		androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).unregisterOnSharedPreferenceChangeListener(prefsListener)
+		subtitleTextView = null
 		isRunning = false
 		stateObserver?.let { session?.state?.removeObserver(it) }
 		translator?.release()

@@ -162,6 +162,7 @@ class StreamActivity : AppCompatActivity()
 	{
 		super.onResume()
 		hideSystemUI()
+		binding.subtitleView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Preferences(this).subtitleSizeSp.toFloat())
 		viewModel.session.resume()
 		subtitleTranslator?.start()
 	}
