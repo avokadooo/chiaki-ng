@@ -43,9 +43,10 @@ class SubtitleTranslator(
 		private const val CHANGE_THRESHOLD = 4.0 // low enough that a short word ("Yes.") appearing counts as a change
 		private const val EMPTY_TICKS_TO_HIDE = 3
 		private const val SIMILARITY_SKIP = 0.85
-		private const val STALE_LINE_MS = 8000L // a dialogue line is rarely on screen longer
+		private const val STALE_LINE_MS = 12000L // a dialogue line is rarely on screen longer
 		private const val LINE_FORGET_MS = 3000L
-		private const val SHOWN_MAX_MS = 10000L
+		private const val SHOWN_MAX_MS = 12000L
+		private const val MAX_SENTENCES = 3
 	}
 
 	private val mainHandler = Handler(Looper.getMainLooper())
@@ -168,10 +169,9 @@ class SubtitleTranslator(
 					.sortedBy { it.boundingBox?.top ?: 0 }
 					.map { it.text.replace(Regex("\\s+"), " ").trim() }
 					.filter { it.isNotEmpty() && !looksLikePlate(it) && !isStaleLine(it, now) }
-					.joinToString(" ")
 				forgetUnseenLines(now)
-				lastOcr = text
-				onOcrText(text)
+				lastOcr = text.joinToString(" | ")
+				onOcrLines(text)
 			}
 			.addOnFailureListener(workExecutor) {
 				Log.w(TAG, "OCR failed", it)
@@ -180,8 +180,15 @@ class SubtitleTranslator(
 			}
 	}
 
-	private fun onOcrText(text: String)
+	/**
+	 * Lines are grouped into sentences: a line that does not end a sentence continues on the next one
+	 * (one sentence wrapped over two lines). Each sentence is translated on its own and remembered, so when
+	 * the game adds a new line under an old one, the old translation stays exactly the same and only the
+	 * new one is added below it.
+	 */
+	private fun onOcrLines(lines: List<String>)
 	{
+		val text = lines.joinToString(" ")
 		if(!looksLikeSubtitle(text))
 		{
 			emptyTicks++
@@ -200,20 +207,79 @@ class SubtitleTranslator(
 			return
 		}
 		lastSource = text
-		val cached = cache.get(text)
-		if(cached != null)
+		val sentences = groupSentences(lines).takeLast(MAX_SENTENCES)
+		translateAll(sentences, 0, ArrayList(), text)
+	}
+
+	private fun groupSentences(lines: List<String>): List<String>
+	{
+		val out = ArrayList<String>()
+		var cur = StringBuilder()
+		for(line in lines)
 		{
-			lastTranslation = cached
-			showText(cached)
+			if(cur.isNotEmpty()) cur.append(' ')
+			cur.append(line)
+			if(endsSentence(line))
+			{
+				out.add(cur.toString())
+				cur = StringBuilder()
+			}
+		}
+		if(cur.isNotEmpty()) out.add(cur.toString())
+		return out
+	}
+
+	private fun endsSentence(line: String): Boolean
+	{
+		val t = line.trimEnd('"', '\'', '”', '’', ')', ' ')
+		return t.endsWith('.') || t.endsWith('!') || t.endsWith('?') || t.endsWith('…') || t.endsWith(':')
+	}
+
+	/** Translation of a sentence seen before, tolerating small OCR differences. */
+	private fun cachedTranslation(sentence: String): String?
+	{
+		cache.get(sentence)?.let { return it }
+		val n = normalize(sentence)
+		for(i in recentSentences.indices.reversed())
+		{
+			val (src, tr) = recentSentences[i]
+			if(similarity(n, src) >= SIMILARITY_SKIP) return tr
+		}
+		return null
+	}
+
+	private val recentSentences = ArrayList<Pair<String, String>>()
+
+	private fun remember(sentence: String, translation: String)
+	{
+		cache.put(sentence, translation)
+		recentSentences.add(normalize(sentence) to translation)
+		if(recentSentences.size > 30) recentSentences.removeAt(0)
+	}
+
+	private fun translateAll(sentences: List<String>, index: Int, done: ArrayList<String>, source: String)
+	{
+		if(index >= sentences.size)
+		{
+			val tr = done.joinToString("\n")
+			lastTranslation = tr.replace('\n', ' ')
+			if(lastSource == source) showText(tr)
 			busy = false
 			return
 		}
-		translator.translate(text)
+		val sentence = sentences[index]
+		val cached = cachedTranslation(sentence)
+		if(cached != null)
+		{
+			done.add(cached)
+			translateAll(sentences, index + 1, done, source)
+			return
+		}
+		translator.translate(sentence)
 			.addOnSuccessListener(workExecutor) { tr ->
-				cache.put(text, tr)
-				lastTranslation = tr
-				if(lastSource == text) showText(tr)
-				busy = false
+				remember(sentence, tr)
+				done.add(tr)
+				translateAll(sentences, index + 1, done, source)
 			}
 			.addOnFailureListener(workExecutor) {
 				Log.w(TAG, "Translate failed", it)
