@@ -43,6 +43,9 @@ class SubtitleTranslator(
 		private const val CHANGE_THRESHOLD = 4.0 // low enough that a short word ("Yes.") appearing counts as a change
 		private const val EMPTY_TICKS_TO_HIDE = 3
 		private const val SIMILARITY_SKIP = 0.85
+		private const val STALE_LINE_MS = 8000L // a dialogue line is rarely on screen longer
+		private const val LINE_FORGET_MS = 3000L
+		private const val SHOWN_MAX_MS = 10000L
 	}
 
 	private val mainHandler = Handler(Looper.getMainLooper())
@@ -123,6 +126,9 @@ class SubtitleTranslator(
 			if(busy && SystemClock.elapsedRealtime() - busySince > BUSY_TIMEOUT_MS)
 				busy = false // a frame request that never came back must not block forever
 			if(modelReady && !busy) capture()
+			// nothing new for a long time (static screen, e.g. a parked car's plate): clear the line
+			if(modelReady && shownSince != 0L && SystemClock.elapsedRealtime() - shownSince > SHOWN_MAX_MS)
+				showText(null)
 			updateDebug()
 			workHandler.postDelayed(this, TICK_MS)
 		}
@@ -157,10 +163,13 @@ class SubtitleTranslator(
 		ocrRuns++
 		recognizer.process(InputImage.fromBitmap(bmp, 0))
 			.addOnSuccessListener(workExecutor) { result ->
+				val now = SystemClock.elapsedRealtime()
 				val text = result.textBlocks.flatMap { it.lines }
 					.sortedBy { it.boundingBox?.top ?: 0 }
-					.joinToString(" ") { it.text }
-					.replace(Regex("\\s+"), " ").trim()
+					.map { it.text.replace(Regex("\\s+"), " ").trim() }
+					.filter { it.isNotEmpty() && !looksLikePlate(it) && !isStaleLine(it, now) }
+					.joinToString(" ")
+				forgetUnseenLines(now)
 				lastOcr = text
 				onOcrText(text)
 			}
@@ -213,8 +222,11 @@ class SubtitleTranslator(
 			}
 	}
 
+	@Volatile private var shownSince = 0L
+
 	fun showText(text: String?)
 	{
+		shownSince = if(text.isNullOrBlank()) 0L else SystemClock.elapsedRealtime()
 		mainHandler.post {
 			if(text.isNullOrBlank())
 				subtitleView.visibility = View.GONE
@@ -234,6 +246,38 @@ class SubtitleTranslator(
 			"EN: ${lastOcr.take(60)}\nHE: ${lastTranslation.take(60)}" +
 			(if(lastError.isNotEmpty()) "\nERR: ${lastError.take(80)}" else "")
 		mainHandler.post { view.text = line }
+	}
+
+	/** Licence plates and similar HUD codes: short, no real words, letters mixed with digits ("8LOK542", "GTA 6X"). */
+	private fun looksLikePlate(line: String): Boolean
+	{
+		val tokens = line.split(' ').filter { it.isNotEmpty() }
+		if(tokens.size > 3) return false
+		val compact = tokens.joinToString("")
+		if(compact.length > 10) return false
+		val hasDigit = compact.any { it.isDigit() }
+		val hasLetter = compact.any { it.isLetter() }
+		val mixedToken = tokens.any { t -> t.any { it.isDigit() } && t.any { it.isLetter() } }
+		return hasDigit && hasLetter && mixedToken
+	}
+
+	// Lines that stay on screen for a long time are not dialogue (plates, signs, HUD): drop them.
+	private val lineFirstSeen = HashMap<String, Long>()
+	private val lineLastSeen = HashMap<String, Long>()
+
+	private fun isStaleLine(line: String, now: Long): Boolean
+	{
+		val key = normalize(line)
+		if(key.isEmpty()) return false
+		val first = lineFirstSeen.getOrPut(key) { now }
+		lineLastSeen[key] = now
+		return now - first > STALE_LINE_MS
+	}
+
+	private fun forgetUnseenLines(now: Long)
+	{
+		val gone = lineLastSeen.filterValues { now - it > LINE_FORGET_MS }.keys
+		gone.forEach { lineFirstSeen.remove(it); lineLastSeen.remove(it) }
 	}
 
 	private fun looksLikeSubtitle(t: String): Boolean
