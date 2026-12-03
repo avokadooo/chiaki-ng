@@ -170,6 +170,9 @@
         <item>local</item>
         <item>claude</item>
     </string-array>
+    <string name="preferences_slang_enabled_key">slang_enabled</string>
+    <string name="slang_enabled_title">מילון סלנג (תרגום מקומי)</string>
+    <string name="slang_enabled_summary">מתקן סלנג (gonna, bro, dale…) לפני התרגום המקומי</string>
     <string name="preferences_claude_api_key_key">claude_api_key</string>
     <string name="claude_api_key_title">מפתח Claude (API key)</string>
     <string name="claude_api_key_set">מוגדר ✓</string>

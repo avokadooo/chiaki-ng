@@ -111,6 +111,11 @@ class Preferences(context: Context)
 		get() = sharedPreferences.getString(translationEngineKey, "local") ?: "local"
 		set(value) { sharedPreferences.edit().putString(translationEngineKey, value).commit() }
 
+	val slangEnabledKey get() = resources.getString(R.string.preferences_slang_enabled_key)
+	var slangEnabled: Boolean
+		get() = sharedPreferences.getBoolean(slangEnabledKey, true)
+		set(value) { sharedPreferences.edit().putBoolean(slangEnabledKey, value).commit() }
+
 	val claudeApiKeyKey get() = resources.getString(R.string.preferences_claude_api_key_key)
 	var claudeApiKey: String
 		get() = sharedPreferences.getString(claudeApiKeyKey, "") ?: ""

@@ -29,6 +29,12 @@
             app:defaultValue="local"
             app:useSimpleSummaryProvider="true" />
 
+        <CheckBoxPreference
+            app:key="@string/preferences_slang_enabled_key"
+            app:title="@string/slang_enabled_title"
+            app:summary="@string/slang_enabled_summary"
+            app:defaultValue="true" />
+
         <EditTextPreference
             app:key="@string/preferences_claude_api_key_key"
             app:title="@string/claude_api_key_title" />

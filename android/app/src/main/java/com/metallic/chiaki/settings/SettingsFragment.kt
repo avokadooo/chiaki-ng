@@ -28,6 +28,7 @@ class DataStore(val preferences: Preferences): PreferenceDataStore()
 		preferences.motionEnabledKey -> preferences.motionEnabled
 		preferences.buttonHapticEnabledKey -> preferences.buttonHapticEnabled
 		preferences.subtitleDebugKey -> preferences.subtitleDebug
+		preferences.slangEnabledKey -> preferences.slangEnabled
 		else -> defValue
 	}
 
@@ -41,6 +42,7 @@ class DataStore(val preferences: Preferences): PreferenceDataStore()
 			preferences.motionEnabledKey -> preferences.motionEnabled = value
 			preferences.buttonHapticEnabledKey -> preferences.buttonHapticEnabled = value
 			preferences.subtitleDebugKey -> preferences.subtitleDebug = value
+			preferences.slangEnabledKey -> preferences.slangEnabled = value
 		}
 	}
 

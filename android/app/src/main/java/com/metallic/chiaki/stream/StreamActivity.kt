@@ -121,7 +121,7 @@ class StreamActivity : AppCompatActivity()
 		binding.subtitleView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Preferences(this).subtitleSizeSp.toFloat())
 		subtitleTranslator = SubtitleTranslator(
 			SurfaceViewFrameSource(binding.surfaceView, connectInfo.videoProfile.width, connectInfo.videoProfile.height),
-			binding.subtitleView, null, ClaudeTranslator.fromPreferences(Preferences(this)))
+			binding.subtitleView, null, ClaudeTranslator.fromPreferences(Preferences(this)), Preferences(this).slangEnabled)
 		viewModel.session.state.observe(this, Observer { this.stateChanged(it) })
 		adjustStreamViewAspect()
 

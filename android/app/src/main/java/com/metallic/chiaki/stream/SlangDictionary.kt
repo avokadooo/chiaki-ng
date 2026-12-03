@@ -64,6 +64,7 @@ object SlangDictionary
 		"dough" to "money",
 		"bucks" to "dollars",
 		"strap" to "gun",
+		"snitching" to "informing",
 		"snitch" to "informer",
 		"hood" to "neighborhood",
 		"dope" to "great",
@@ -81,6 +82,81 @@ object SlangDictionary
 		"you feel me" to "you understand me",
 		"I'm down" to "I agree",
 		"let's roll" to "let's go",
+		// Miami Spanglish (left untranslated otherwise)
+		"pero like" to "but",
+		"qué pasa" to "what's up",
+		"que pasa" to "what's up",
+		"dale" to "let's go",
+		"vámonos" to "let's go",
+		"vamonos" to "let's go",
+		"ándale" to "hurry up",
+		"andale" to "hurry up",
+		"oye" to "hey",
+		"mira" to "look",
+		"chico" to "man",
+		"acere" to "my friend",
+		"asere" to "my friend",
+		"amigo" to "friend",
+		"mami" to "baby",
+		"papi" to "baby",
+		"coño" to "damn",
+		"gracias" to "thanks",
+		"dasit" to "that's it",
+		// internet / Gen Z
+		"no cap" to "honestly",
+		"deadass" to "seriously",
+		"lowkey" to "a little",
+		"highkey" to "really",
+		"fr" to "for real",
+		"ngl" to "not going to lie",
+		"tbh" to "to be honest",
+		"sus" to "suspicious",
+		"salty" to "bitter",
+		"bussin" to "delicious",
+		"rizz" to "charm",
+		"slay" to "do great",
+		"shook" to "shocked",
+		"drip" to "style",
+		"vibe" to "mood",
+		"vibes" to "mood",
+		"bestie" to "best friend",
+		"shorty" to "girlfriend",
+		"bae" to "my love",
+		"boo" to "my love",
+		"opps" to "enemies",
+		"lmao" to "haha",
+		"lol" to "haha",
+		// crime / street
+		"heist" to "robbery",
+		"stash" to "hidden supply",
+		"burner" to "disposable phone",
+		"narc" to "police informer",
+		"the joint" to "prison",
+		"locked up" to "in prison",
+		"lay low" to "hide for a while",
+		"on the run" to "escaping",
+		"trap house" to "drug house",
+		"take the fall" to "take the blame",
+		"Florida man" to "crazy Florida guy",
+		"gator" to "alligator",
+		// more contractions
+		"lil" to "little",
+		"prolly" to "probably",
+		"I'ma" to "I am going to",
+		"ima" to "I am going to",
+		"'bout" to "about",
+		"s'pose" to "suppose",
+		"kiddo" to "kid",
+		"nuthin" to "nothing",
+		"somethin" to "something",
+		"'til" to "until",
+		"innit" to "is it not",
+		"y'know" to "you know",
+		"whaddaya" to "what do you",
+		"whatcha gonna" to "what are you going to",
+		"wassup" to "what's up",
+		"sup" to "what's up",
+		"imma" to "I am going to",
 	)
 
 	private val PATTERNS: List<Pair<Regex, String>> = WORDS.entries
@@ -95,6 +171,24 @@ object SlangDictionary
 		var t = DROPPED_G.replace(text) { it.groupValues[1] + "ing" }
 		for((re, rep) in PATTERNS)
 			t = re.replace(t) { m -> matchCase(m.value, rep) }
+		return t
+	}
+
+	// Hebrew clean-up after the on-device translation
+	private val NIQQUD = Regex("[\u0591-\u05C7]")
+	private val HEBREW_FIXES: List<Pair<Regex, String>> = listOf(
+		Regex("^אח(?=[,!.?])") to "אחי",          // "Bro, ..." came out as "brother"
+		Regex("(?<=[,،] )אח(?=[.!?]|$)") to "אחי",
+		Regex("שוטר משטרה") to "שוטר",
+	)
+
+	/** Drops vowel marks (always); with [slang], fixes known stiff results ("אח," -> "אחי,"). */
+	fun fixHebrew(text: String, slang: Boolean): String
+	{
+		var t = NIQQUD.replace(text, "")
+		if(slang)
+			for((re, rep) in HEBREW_FIXES)
+				t = re.replace(t, rep)
 		return t
 	}
 

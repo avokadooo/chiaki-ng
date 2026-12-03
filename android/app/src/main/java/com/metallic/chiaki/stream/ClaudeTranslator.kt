@@ -16,7 +16,7 @@ import java.util.concurrent.Executors
 
 /**
  * Translates one subtitle sentence with Claude, using the lines just before it as context.
- * Runs on its own single thread; [translate] never blocks the caller.
+ * Runs on its own threads; [translate] never blocks the caller.
  * The API key is the user's own, typed into the app settings (never part of the APK).
  */
 class ClaudeTranslator(apiKey: String)
@@ -52,11 +52,11 @@ class ClaudeTranslator(apiKey: String)
 
 	private val client: AnthropicClient = AnthropicOkHttpClient.builder()
 		.apiKey(apiKey)
-		.timeout(Duration.ofSeconds(6))
-		.maxRetries(1)
+		.timeout(Duration.ofSeconds(4))
+		.maxRetries(0) // the caller gives up after 2.5 s anyway
 		.build()
 
-	private val executor = Executors.newSingleThreadExecutor { r -> Thread(r, "claude-translate").apply { isDaemon = true } }
+	private val executor = Executors.newFixedThreadPool(3) { r -> Thread(r, "claude-translate").apply { isDaemon = true } }
 
 	/** [callback] runs on the translator thread with the Hebrew text, or null on any failure. */
 	fun translate(sentence: String, context: List<String>, callback: (String?) -> Unit)

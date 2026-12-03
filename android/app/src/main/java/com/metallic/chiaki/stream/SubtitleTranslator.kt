@@ -27,22 +27,24 @@ import kotlin.math.min
 /**
  * Every [TICK_MS]: takes the subtitle strip of the latest frame from [source], runs OCR when it changed,
  * translates EN->HE on-device (slang rewritten first) and shows the result in [subtitleView].
- * With [claude], the on-device text shows at once and is replaced by Claude's translation when it arrives.
+ * With [claude], Claude translates instead; on-device only for a sentence Claude does not answer in time.
  * [debugView], when given, shows a one-line diagnostics readout.
  */
 class SubtitleTranslator(
 	@Volatile var source: FrameSource,
 	private val subtitleView: TextView,
 	private val debugView: TextView? = null,
-	/** When set, every sentence is also sent to Claude; its translation replaces the on-device one when it arrives. */
-	private val claude: ClaudeTranslator? = null)
+	/** When set, sentences are translated by Claude only (on-device only when Claude fails). */
+	private val claude: ClaudeTranslator? = null,
+	/** Rewrite slang before the on-device translator and fix known Hebrew results after it. */
+	private val slangEnabled: Boolean = true)
 {
 	companion object
 	{
 		private const val TAG = "SubtitleTranslator"
 		var REGION = SubtitleRegion(0.15f, 0.72f, 0.85f, 0.96f)
 		private const val TICK_MS = 350L
-		private const val BUSY_TIMEOUT_MS = 3000L
+		private const val BUSY_TIMEOUT_MS = 9000L // up to 3 sentences may wait for Claude
 		private const val CHANGE_THRESHOLD = 4.0 // low enough that a short word ("Yes.") appearing counts as a change
 		private const val EMPTY_TICKS_TO_HIDE = 3
 		private const val SIMILARITY_SKIP = 0.85
@@ -50,6 +52,8 @@ class SubtitleTranslator(
 		private const val LINE_FORGET_MS = 3000L
 		private const val SHOWN_MAX_MS = 12000L
 		private const val MAX_SENTENCES = 3
+		private const val CLAUDE_TIMEOUT_MS = 2500L
+		private const val CLAUDE_MAX_FAILURES = 3
 	}
 
 	private val mainHandler = Handler(Looper.getMainLooper())
@@ -254,70 +258,6 @@ class SubtitleTranslator(
 
 	private val recentSentences = ArrayList<Pair<String, String>>()
 
-	// Claude translations, kept apart from the on-device ones
-	private val claudeCache = LruCache<String, String>(300)
-	private val recentClaude = ArrayList<Pair<String, String>>()
-	private val claudePending = HashSet<String>()
-	private val contextLines = ArrayList<String>()
-	private var shownSentences: List<String> = emptyList()
-	private var shownLocal: List<String> = emptyList()
-	private var claudeErrorShown = false
-
-	private fun claudeTranslation(sentence: String): String?
-	{
-		claudeCache.get(sentence)?.let { return it }
-		val n = normalize(sentence)
-		for(i in recentClaude.indices.reversed())
-		{
-			val (src, tr) = recentClaude[i]
-			if(similarity(n, src) >= SIMILARITY_SKIP) return tr
-		}
-		return null
-	}
-
-	private fun render()
-	{
-		val text = shownSentences.indices.joinToString("\n") { i -> claudeTranslation(shownSentences[i]) ?: shownLocal[i] }
-		lastTranslation = text.replace('\n', ' ')
-		showText(text)
-	}
-
-	private fun requestClaude(sentences: List<String>, source: String)
-	{
-		val c = claude ?: return
-		for(sentence in sentences)
-		{
-			if(claudeTranslation(sentence) != null || !claudePending.add(sentence)) continue
-			val context = contextLines.takeLast(3)
-			val n = normalize(sentence)
-			if(contextLines.isEmpty() || similarity(normalize(contextLines.last()), n) < SIMILARITY_SKIP)
-			{
-				contextLines.add(sentence)
-				if(contextLines.size > 10) contextLines.removeAt(0)
-			}
-			c.translate(sentence, context) { he ->
-				workHandler.post {
-					claudePending.remove(sentence)
-					if(he != null)
-					{
-						claudeCache.put(sentence, he)
-						recentClaude.add(normalize(sentence) to he)
-						if(recentClaude.size > 30) recentClaude.removeAt(0)
-						if(lastSource == source) render()
-					}
-					else c.disabledReason?.let { reason ->
-						lastError = "claude: $reason"
-						if(!claudeErrorShown)
-						{
-							claudeErrorShown = true
-							showText("$reason – ממשיך עם התרגום המקומי")
-						}
-					}
-				}
-			}
-		}
-	}
-
 	private fun remember(sentence: String, translation: String)
 	{
 		cache.put(sentence, translation)
@@ -325,17 +265,88 @@ class SubtitleTranslator(
 		if(recentSentences.size > 30) recentSentences.removeAt(0)
 	}
 
+	// Claude mode: only Claude's text is shown. A sentence Claude does not answer in time is translated
+	// on-device instead; after CLAUDE_MAX_FAILURES failures in a row the rest of the session is on-device.
+	private val contextLines = ArrayList<String>()
+	private var claudeFailures = 0
+	@Volatile private var claudeOff = false
+	@Volatile private var lastClaudeMs = -1L
+
+	private val claudeActive get() = claude != null && !claudeOff && claude.disabledReason == null
+
+	private fun claudeFailed()
+	{
+		claudeFailures++
+		val reason = claude?.disabledReason
+		if((reason != null || claudeFailures >= CLAUDE_MAX_FAILURES) && !claudeOff)
+		{
+			claudeOff = true
+			lastError = "claude: ${reason ?: "no answer"}"
+			showText("${reason ?: "Claude לא מגיב"} – עובר לתרגום מקומי")
+		}
+	}
+
+	private fun translateOne(sentence: String, callback: (String?) -> Unit)
+	{
+		val c = claude
+		if(c == null || !claudeActive)
+		{
+			translateLocal(sentence, callback)
+			return
+		}
+		val context = contextLines.takeLast(3)
+		contextLines.add(sentence)
+		if(contextLines.size > 10) contextLines.removeAt(0)
+		var settled = false
+		val started = SystemClock.elapsedRealtime()
+		val timeout = Runnable {
+			if(!settled)
+			{
+				settled = true
+				claudeFailed()
+				translateLocal(sentence, callback)
+			}
+		}
+		workHandler.postDelayed(timeout, CLAUDE_TIMEOUT_MS)
+		c.translate(sentence, context) { he ->
+			workHandler.post {
+				if(settled) return@post // too late: the on-device translation is already used
+				settled = true
+				workHandler.removeCallbacks(timeout)
+				if(he != null)
+				{
+					claudeFailures = 0
+					lastClaudeMs = SystemClock.elapsedRealtime() - started
+					callback(he)
+				}
+				else
+				{
+					claudeFailed()
+					translateLocal(sentence, callback)
+				}
+			}
+		}
+	}
+
+	private fun translateLocal(sentence: String, callback: (String?) -> Unit)
+	{
+		val input = if(slangEnabled) SlangDictionary.normalize(sentence) else sentence
+		translator.translate(input)
+			.addOnSuccessListener(workExecutor) { tr -> callback(SlangDictionary.fixHebrew(tr, slangEnabled)) }
+			.addOnFailureListener(workExecutor) {
+				Log.w(TAG, "Translate failed", it)
+				lastError = "translate: ${it.message}"
+				callback(null)
+			}
+	}
+
 	private fun translateAll(sentences: List<String>, index: Int, done: ArrayList<String>, source: String)
 	{
 		if(index >= sentences.size)
 		{
-			if(lastSource == source)
-			{
-				shownSentences = sentences
-				shownLocal = ArrayList(done)
-				render()
-				requestClaude(sentences, source)
-			}
+			val tr = done.joinToString("\n")
+			lastTranslation = tr.replace('\n', ' ')
+			if(lastSource == source) showText(tr)
 			busy = false
 			return
 		}
@@ -347,19 +358,17 @@ class SubtitleTranslator(
 			translateAll(sentences, index + 1, done, source)
 			return
 		}
-		translator.translate(SlangDictionary.normalize(sentence))
-			.addOnSuccessListener(workExecutor) { tr ->
-				remember(sentence, tr)
-				done.add(tr)
-				translateAll(sentences, index + 1, done, source)
-			}
-			.addOnFailureListener(workExecutor) {
-				Log.w(TAG, "Translate failed", it)
-				lastError = "translate: ${it.message}"
+		translateOne(sentence) { tr ->
+			if(tr == null)
+			{
 				busy = false
+				return@translateOne
 			}
+			remember(sentence, tr)
+			done.add(tr)
+			translateAll(sentences, index + 1, done, source)
+		}
 	}
-
 	@Volatile private var shownSince = 0L
 
 	fun showText(text: String?)
@@ -380,7 +389,7 @@ class SubtitleTranslator(
 	{
 		val view = debugView ?: return
 		val line = "${source.name} frames=${source.frameCount} miss=$missedFrames luma=$lastLuma " +
-			"ocr#=$ocrRuns ${if(claude != null) "claude " else ""}model=${if(modelReady) "ok" else if(downloading) "dl" else "no"}\n" +
+			"ocr#=$ocrRuns ${if(claude == null) "" else if(claudeActive) "claude=${lastClaudeMs}ms " else "claude=off "}model=${if(modelReady) "ok" else if(downloading) "dl" else "no"}\n" +
 			"EN: ${lastOcr.take(60)}\nHE: ${lastTranslation.take(60)}" +
 			(if(lastError.isNotEmpty()) "\nERR: ${lastError.take(80)}" else "")
 		mainHandler.post { view.text = line }
