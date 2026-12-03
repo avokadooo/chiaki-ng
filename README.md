@@ -6,6 +6,7 @@ Every version stays downloadable from its own commit:
 
 | Version | What changed | Code commit (branch `subtitles`) | Direct download |
 | --- | --- | --- | --- |
+| v8 | Translation engine: on-device + slang dictionary, or Claude (API key in settings); fix settings not saving the subtitle size | c382c779 | (this commit) |
 | v7 | Sentence-by-sentence translation (old lines stay, new line added) | 1729d819 | https://github.com/avokadooo/chiaki-ng/raw/c38ead0/chiaki-he.apk |
 | v6 | Ignore licence plates / long-lived text | 596a460a | https://github.com/avokadooo/chiaki-ng/raw/dd64749/chiaki-he.apk |
 | v5 | Subtitle size saved, medium default | fc8ada75 | https://github.com/avokadooo/chiaki-ng/raw/6a3a5c6/chiaki-he.apk |
