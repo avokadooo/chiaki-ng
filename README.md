@@ -6,7 +6,7 @@ Every version stays downloadable from its own commit:
 
 | Version | What changed | Code commit (branch `subtitles`) | Direct download |
 | --- | --- | --- | --- |
-| v9 | Claude only (falls back to on-device after 2.5 s / 3 failures), slang dictionary switch + ~140 expressions, settings save verified | 75e92cc9 | (this commit) |
+| v9 | Claude only (falls back to on-device after 2.5 s / 3 failures), slang dictionary switch + ~140 expressions, settings save verified | 75e92cc9 | https://github.com/avokadooo/chiaki-ng/raw/4e861eee/chiaki-he.apk |
 | v8 | Translation engine: on-device + slang dictionary, or Claude (API key in settings); fix settings not saving the subtitle size | c382c779 | https://github.com/avokadooo/chiaki-ng/raw/b8d19917/chiaki-he.apk |
 | v7 | Sentence-by-sentence translation (old lines stay, new line added) | 1729d819 | https://github.com/avokadooo/chiaki-ng/raw/c38ead0/chiaki-he.apk |
 | v6 | Ignore licence plates / long-lived text | 596a460a | https://github.com/avokadooo/chiaki-ng/raw/dd64749/chiaki-he.apk |
