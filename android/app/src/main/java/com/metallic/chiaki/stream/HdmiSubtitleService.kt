@@ -195,7 +195,8 @@ class HdmiSubtitleService : Service()
 		streamSession.setOutputSurface(readerSource.surface)
 		val showDebug = Preferences(this).subtitleDebug
 		debugView.visibility = if(showDebug) View.VISIBLE else View.GONE
-		val tr = SubtitleTranslator(readerSource, subtitleView, if(showDebug) debugView else null)
+		val tr = SubtitleTranslator(readerSource, subtitleView, if(showDebug) debugView else null,
+			ClaudeTranslator.fromPreferences(Preferences(this)))
 		translator = tr
 
 		tr.showText(getString(R.string.hdmi_subtitles_connecting))

@@ -26,13 +26,16 @@ import kotlin.math.min
 
 /**
  * Every [TICK_MS]: takes the subtitle strip of the latest frame from [source], runs OCR when it changed,
- * translates EN->HE on-device and shows the result in [subtitleView].
+ * translates EN->HE on-device (slang rewritten first) and shows the result in [subtitleView].
+ * With [claude], the on-device text shows at once and is replaced by Claude's translation when it arrives.
  * [debugView], when given, shows a one-line diagnostics readout.
  */
 class SubtitleTranslator(
 	@Volatile var source: FrameSource,
 	private val subtitleView: TextView,
-	private val debugView: TextView? = null)
+	private val debugView: TextView? = null,
+	/** When set, every sentence is also sent to Claude; its translation replaces the on-device one when it arrives. */
+	private val claude: ClaudeTranslator? = null)
 {
 	companion object
 	{
@@ -116,6 +119,7 @@ class SubtitleTranslator(
 		released = true
 		recognizer.close()
 		translator.close()
+		claude?.release()
 		workThread.quitSafely()
 	}
 
@@ -250,6 +254,70 @@ class SubtitleTranslator(
 
 	private val recentSentences = ArrayList<Pair<String, String>>()
 
+	// Claude translations, kept apart from the on-device ones
+	private val claudeCache = LruCache<String, String>(300)
+	private val recentClaude = ArrayList<Pair<String, String>>()
+	private val claudePending = HashSet<String>()
+	private val contextLines = ArrayList<String>()
+	private var shownSentences: List<String> = emptyList()
+	private var shownLocal: List<String> = emptyList()
+	private var claudeErrorShown = false
+
+	private fun claudeTranslation(sentence: String): String?
+	{
+		claudeCache.get(sentence)?.let { return it }
+		val n = normalize(sentence)
+		for(i in recentClaude.indices.reversed())
+		{
+			val (src, tr) = recentClaude[i]
+			if(similarity(n, src) >= SIMILARITY_SKIP) return tr
+		}
+		return null
+	}
+
+	private fun render()
+	{
+		val text = shownSentences.indices.joinToString("\n") { i -> claudeTranslation(shownSentences[i]) ?: shownLocal[i] }
+		lastTranslation = text.replace('\n', ' ')
+		showText(text)
+	}
+
+	private fun requestClaude(sentences: List<String>, source: String)
+	{
+		val c = claude ?: return
+		for(sentence in sentences)
+		{
+			if(claudeTranslation(sentence) != null || !claudePending.add(sentence)) continue
+			val context = contextLines.takeLast(3)
+			val n = normalize(sentence)
+			if(contextLines.isEmpty() || similarity(normalize(contextLines.last()), n) < SIMILARITY_SKIP)
+			{
+				contextLines.add(sentence)
+				if(contextLines.size > 10) contextLines.removeAt(0)
+			}
+			c.translate(sentence, context) { he ->
+				workHandler.post {
+					claudePending.remove(sentence)
+					if(he != null)
+					{
+						claudeCache.put(sentence, he)
+						recentClaude.add(normalize(sentence) to he)
+						if(recentClaude.size > 30) recentClaude.removeAt(0)
+						if(lastSource == source) render()
+					}
+					else c.disabledReason?.let { reason ->
+						lastError = "claude: $reason"
+						if(!claudeErrorShown)
+						{
+							claudeErrorShown = true
+							showText("$reason – ממשיך עם התרגום המקומי")
+						}
+					}
+				}
+			}
+		}
+	}
+
 	private fun remember(sentence: String, translation: String)
 	{
 		cache.put(sentence, translation)
@@ -261,9 +329,13 @@ class SubtitleTranslator(
 	{
 		if(index >= sentences.size)
 		{
-			val tr = done.joinToString("\n")
-			lastTranslation = tr.replace('\n', ' ')
-			if(lastSource == source) showText(tr)
+			if(lastSource == source)
+			{
+				shownSentences = sentences
+				shownLocal = ArrayList(done)
+				render()
+				requestClaude(sentences, source)
+			}
 			busy = false
 			return
 		}
@@ -275,7 +347,7 @@ class SubtitleTranslator(
 			translateAll(sentences, index + 1, done, source)
 			return
 		}
-		translator.translate(sentence)
+		translator.translate(SlangDictionary.normalize(sentence))
 			.addOnSuccessListener(workExecutor) { tr ->
 				remember(sentence, tr)
 				done.add(tr)
@@ -308,7 +380,7 @@ class SubtitleTranslator(
 	{
 		val view = debugView ?: return
 		val line = "${source.name} frames=${source.frameCount} miss=$missedFrames luma=$lastLuma " +
-			"ocr#=$ocrRuns model=${if(modelReady) "ok" else if(downloading) "dl" else "no"}\n" +
+			"ocr#=$ocrRuns ${if(claude != null) "claude " else ""}model=${if(modelReady) "ok" else if(downloading) "dl" else "no"}\n" +
 			"EN: ${lastOcr.take(60)}\nHE: ${lastTranslation.take(60)}" +
 			(if(lastError.isNotEmpty()) "\nERR: ${lastError.take(80)}" else "")
 		mainHandler.post { view.text = line }

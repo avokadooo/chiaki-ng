@@ -21,6 +21,18 @@
             app:defaultValue="26"
             app:useSimpleSummaryProvider="true" />
 
+        <ListPreference
+            app:key="@string/preferences_translation_engine_key"
+            app:title="@string/translation_engine_title"
+            app:entries="@array/translation_engine_names"
+            app:entryValues="@array/translation_engine_values"
+            app:defaultValue="local"
+            app:useSimpleSummaryProvider="true" />
+
+        <EditTextPreference
+            app:key="@string/preferences_claude_api_key_key"
+            app:title="@string/claude_api_key_title" />
+
         <SwitchPreference
             app:key="@string/preferences_subtitle_debug_key"
             app:title="@string/subtitle_debug_title"

@@ -27,6 +27,7 @@ class DataStore(val preferences: Preferences): PreferenceDataStore()
 		preferences.rumbleEnabledKey -> preferences.rumbleEnabled
 		preferences.motionEnabledKey -> preferences.motionEnabled
 		preferences.buttonHapticEnabledKey -> preferences.buttonHapticEnabled
+		preferences.subtitleDebugKey -> preferences.subtitleDebug
 		else -> defValue
 	}
 
@@ -39,6 +40,7 @@ class DataStore(val preferences: Preferences): PreferenceDataStore()
 			preferences.rumbleEnabledKey -> preferences.rumbleEnabled = value
 			preferences.motionEnabledKey -> preferences.motionEnabled = value
 			preferences.buttonHapticEnabledKey -> preferences.buttonHapticEnabled = value
+			preferences.subtitleDebugKey -> preferences.subtitleDebug = value
 		}
 	}
 
@@ -48,6 +50,10 @@ class DataStore(val preferences: Preferences): PreferenceDataStore()
 		preferences.fpsKey -> preferences.fps.value
 		preferences.bitrateKey -> preferences.bitrate?.toString() ?: ""
 		preferences.codecKey -> preferences.codec.value
+		// the subtitle settings were missing here, so the settings screen never saved them
+		preferences.subtitleSizeKey -> preferences.subtitleSizeSp.toString()
+		preferences.translationEngineKey -> preferences.translationEngine
+		preferences.claudeApiKeyKey -> preferences.claudeApiKey
 		else -> defValue
 	}
 
@@ -71,6 +77,9 @@ class DataStore(val preferences: Preferences): PreferenceDataStore()
 				val codec = Preferences.Codec.values().firstOrNull { it.value == value } ?: return
 				preferences.codec = codec
 			}
+			preferences.subtitleSizeKey -> value?.toIntOrNull()?.let { preferences.subtitleSizeSp = it }
+			preferences.translationEngineKey -> preferences.translationEngine = value ?: "local"
+			preferences.claudeApiKeyKey -> preferences.claudeApiKey = value ?: ""
 		}
 	}
 }
@@ -101,6 +110,18 @@ class SettingsFragment: PreferenceFragmentCompat(), TitleFragment
 		preferenceScreen.findPreference<ListPreference>(getString(R.string.preferences_fps_key))?.let {
 			it.entryValues = Preferences.fpsAll.map { fps -> fps.value }.toTypedArray()
 			it.entries = Preferences.fpsAll.map { fps -> getString(fps.title) }.toTypedArray()
+		}
+
+		preferenceScreen.findPreference<EditTextPreference>(getString(R.string.preferences_claude_api_key_key))?.let {
+			// never show the key itself
+			it.summaryProvider = Preference.SummaryProvider<EditTextPreference> {
+				getString(if(preferences.claudeApiKey.isNotBlank()) R.string.claude_api_key_set else R.string.claude_api_key_missing)
+			}
+			it.setOnBindEditTextListener { editText ->
+				editText.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+				editText.setText(preferences.claudeApiKey)
+				editText.hint = "sk-ant-…"
+			}
 		}
 
 		val bitratePreference = preferenceScreen.findPreference<EditTextPreference>(getString(R.string.preferences_bitrate_key))

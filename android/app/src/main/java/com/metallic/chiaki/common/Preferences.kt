@@ -105,10 +105,21 @@ class Preferences(context: Context)
 		get() = sharedPreferences.getString(subtitleSizeKey, "26")?.toIntOrNull() ?: 26
 		set(value) { sharedPreferences.edit().putString(subtitleSizeKey, value.toString()).commit() }
 
+	val translationEngineKey get() = resources.getString(R.string.preferences_translation_engine_key)
+	/** "local" (on-device + slang dictionary) or "claude" (needs [claudeApiKey]). */
+	var translationEngine: String
+		get() = sharedPreferences.getString(translationEngineKey, "local") ?: "local"
+		set(value) { sharedPreferences.edit().putString(translationEngineKey, value).commit() }
+
+	val claudeApiKeyKey get() = resources.getString(R.string.preferences_claude_api_key_key)
+	var claudeApiKey: String
+		get() = sharedPreferences.getString(claudeApiKeyKey, "") ?: ""
+		set(value) { sharedPreferences.edit().putString(claudeApiKeyKey, value.trim()).commit() }
+
 	val subtitleDebugKey get() = resources.getString(R.string.preferences_subtitle_debug_key)
 	var subtitleDebug: Boolean
 		get() = sharedPreferences.getBoolean(subtitleDebugKey, false)
-		set(value) { sharedPreferences.edit().putBoolean(subtitleDebugKey, value).apply() }
+		set(value) { sharedPreferences.edit().putBoolean(subtitleDebugKey, value).commit() }
 
 	val resolutionKey get() = resources.getString(R.string.preferences_resolution_key)
 	var resolution

@@ -160,6 +160,20 @@
         <item>40</item>
         <item>50</item>
     </string-array>
+    <string name="preferences_translation_engine_key">translation_engine</string>
+    <string name="translation_engine_title">מנוע תרגום</string>
+    <string-array name="translation_engine_names">
+        <item>מקומי (על הטלוויזיה + מילון סלנג)</item>
+        <item>Claude (דרך האינטרנט, דורש מפתח)</item>
+    </string-array>
+    <string-array name="translation_engine_values">
+        <item>local</item>
+        <item>claude</item>
+    </string-array>
+    <string name="preferences_claude_api_key_key">claude_api_key</string>
+    <string name="claude_api_key_title">מפתח Claude (API key)</string>
+    <string name="claude_api_key_set">מוגדר ✓</string>
+    <string name="claude_api_key_missing">לא מוגדר – מתחיל ב-sk-ant-…</string>
     <string name="preferences_subtitle_debug_key">subtitle_debug</string>
     <string name="subtitle_debug_title">שורת אבחון לכתוביות</string>
     <string name="subtitle_debug_summary">מציג בפינה מה נקרא ותורגם (לבדיקת תקלות)</string>
