@@ -147,6 +147,12 @@ class MainActivity : AppCompatActivity()
 			true
 		}
 
+		R.id.action_usb_capture ->
+		{
+			usbCaptureSubtitles()
+			true
+		}
+
 		R.id.action_settings ->
 		{
 			Intent(this, SettingsActivity::class.java).also {
@@ -269,6 +275,90 @@ class MainActivity : AppCompatActivity()
 			}
 			.setNegativeButton(android.R.string.cancel) { _, _ -> }
 			.show()
+	}
+
+	override fun onPrepareOptionsMenu(menu: Menu): Boolean
+	{
+		menu.findItem(R.id.action_usb_capture)?.setTitle(
+			if(com.metallic.chiaki.stream.HdmiSubtitleService.isRunning) R.string.action_usb_capture_stop else R.string.action_usb_capture)
+		return super.onPrepareOptionsMenu(menu)
+	}
+
+	/** Returns false (after explaining) when the floating window is not allowed yet. */
+	private fun ensureOverlayPermission(): Boolean
+	{
+		if(com.metallic.chiaki.stream.HdmiSubtitleService.canDrawOverlays(this))
+			return true
+		MaterialAlertDialogBuilder(this)
+			.setMessage(R.string.hdmi_subtitles_permission)
+			.setPositiveButton(R.string.hdmi_subtitles_open_settings) { _, _ ->
+				try
+				{
+					startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+						android.net.Uri.parse("package:$packageName")))
+				}
+				catch(e: Exception)
+				{
+					android.widget.Toast.makeText(this, R.string.hdmi_subtitles_permission, android.widget.Toast.LENGTH_LONG).show()
+				}
+			}
+			.setNegativeButton(android.R.string.cancel) { _, _ -> }
+			.show()
+		return false
+	}
+
+	private val usbPermissionAction get() = "$packageName.USB_CAPTURE_PERMISSION"
+
+	/** Subtitles from a USB HDMI capture card (loop-out): no console, no Remote Play. */
+	private fun usbCaptureSubtitles()
+	{
+		val service = com.metallic.chiaki.stream.HdmiSubtitleService
+		if(service.isRunning)
+		{
+			service.stop(this)
+			android.widget.Toast.makeText(this, R.string.hdmi_subtitles_stopped, android.widget.Toast.LENGTH_LONG).show()
+			return
+		}
+		if(!ensureOverlayPermission())
+			return
+		val device = com.metallic.chiaki.stream.UsbCaptureFrameSource.findCaptureDevice(this)
+		if(device == null)
+		{
+			MaterialAlertDialogBuilder(this)
+				.setMessage(R.string.usb_capture_not_found)
+				.setPositiveButton(android.R.string.ok) { _, _ -> }
+				.show()
+			return
+		}
+		val usb = getSystemService(android.hardware.usb.UsbManager::class.java)
+		if(usb.hasPermission(device))
+		{
+			startUsbCapture(device)
+			return
+		}
+		val receiver = object : android.content.BroadcastReceiver()
+		{
+			override fun onReceive(context: android.content.Context, intent: Intent)
+			{
+				try { unregisterReceiver(this) } catch(_: Exception) {}
+				if(usb.hasPermission(device))
+					startUsbCapture(device)
+				else
+					android.widget.Toast.makeText(this@MainActivity, R.string.usb_capture_denied, android.widget.Toast.LENGTH_LONG).show()
+			}
+		}
+		val filter = android.content.IntentFilter(usbPermissionAction)
+		androidx.core.content.ContextCompat.registerReceiver(this, receiver, filter, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
+		val flags = if(android.os.Build.VERSION.SDK_INT >= 31) android.app.PendingIntent.FLAG_MUTABLE else 0
+		val pi = android.app.PendingIntent.getBroadcast(this, 0, Intent(usbPermissionAction).setPackage(packageName), flags)
+		usb.requestPermission(device, pi)
+	}
+
+	private fun startUsbCapture(device: android.hardware.usb.UsbDevice)
+	{
+		com.metallic.chiaki.stream.HdmiSubtitleService.startUsb(this, device)
+		android.widget.Toast.makeText(this, getString(R.string.usb_capture_starting) + "\n" + getString(R.string.usb_capture_hdcp_hint),
+			android.widget.Toast.LENGTH_LONG).show()
 	}
 
 	private fun hdmiSubtitles(host: DisplayHost)

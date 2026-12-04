@@ -39,11 +39,15 @@ class HdmiSubtitleService : Service()
 	companion object
 	{
 		const val EXTRA_CONNECT_INFO = "connect_info"
+		const val EXTRA_USB_DEVICE = "usb_device"
 		private const val ACTION_STOP = "com.metallic.chiaki.HDMI_SUBTITLES_STOP"
 		private const val CHANNEL_ID = "hdmi_subtitles"
 		private const val NOTIFICATION_ID = 7301
 
 		@Volatile var isRunning = false
+			private set
+		/** True while running from a USB capture card (not Remote Play). */
+		@Volatile var isUsbMode = false
 			private set
 
 		fun canDrawOverlays(context: Context) =
@@ -52,6 +56,16 @@ class HdmiSubtitleService : Service()
 		fun start(context: Context, connectInfo: ConnectInfo)
 		{
 			val intent = Intent(context, HdmiSubtitleService::class.java).putExtra(EXTRA_CONNECT_INFO, connectInfo)
+			if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+				context.startForegroundService(intent)
+			else
+				context.startService(intent)
+		}
+
+		/** Subtitles from a USB HDMI capture card (permission for [device] already granted). */
+		fun startUsb(context: Context, device: android.hardware.usb.UsbDevice)
+		{
+			val intent = Intent(context, HdmiSubtitleService::class.java).putExtra(EXTRA_USB_DEVICE, device)
 			if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
 				context.startForegroundService(intent)
 			else
@@ -88,8 +102,21 @@ class HdmiSubtitleService : Service()
 			return START_NOT_STICKY
 		}
 		startAsForeground()
+		val usbDevice = intent?.let { IntentCompat.getParcelableExtra(it, EXTRA_USB_DEVICE, android.hardware.usb.UsbDevice::class.java) }
+		if(usbDevice != null)
+		{
+			if(isRunning || !canDrawOverlays(this))
+			{
+				if(!isRunning) stopSelf()
+				return START_NOT_STICKY
+			}
+			isRunning = true
+			isUsbMode = true
+			showUsbOverlay(usbDevice)
+			return START_NOT_STICKY
+		}
 		val connectInfo = intent?.let { IntentCompat.getParcelableExtra(it, EXTRA_CONNECT_INFO, ConnectInfo::class.java) }
-		if(connectInfo == null || session != null || !canDrawOverlays(this))
+		if(connectInfo == null || session != null || isRunning || !canDrawOverlays(this))
 		{
 			if(session == null)
 				stopSelf()
@@ -125,18 +152,12 @@ class HdmiSubtitleService : Service()
 
 	private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
-	private fun showOverlay(connectInfo: ConnectInfo)
+	private class OverlayViews(val root: FrameLayout, val subtitleView: TextView, val debugView: TextView)
+
+	/** Adds the floating window (subtitle line + optional diagnostics line) on top of everything. */
+	private fun buildOverlay(): OverlayViews
 	{
-		val wm = getSystemService(WindowManager::class.java)
 		val root = FrameLayout(this)
-
-		val videoW = connectInfo.videoProfile.width
-		val videoH = connectInfo.videoProfile.height
-
-		// Fallback only: a tiny SurfaceView (practically invisible) that PixelCopy can read.
-		val surfaceView = SurfaceView(this)
-		surfaceView.holder.setFixedSize(videoW, videoH)
-		root.addView(surfaceView, FrameLayout.LayoutParams(2, 2, Gravity.TOP or Gravity.START))
 
 		val subtitleView = TextView(this).apply {
 			setBackgroundColor(0xB3000000.toInt())
@@ -173,6 +194,9 @@ class HdmiSubtitleService : Service()
 			marginStart = dp(8f)
 		})
 
+		val showDebug = Preferences(this).subtitleDebug
+		debugView.visibility = if(showDebug) View.VISIBLE else View.GONE
+
 		@Suppress("DEPRECATION")
 		val type = if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
 			WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -183,8 +207,48 @@ class HdmiSubtitleService : Service()
 			WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
 				WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
 			PixelFormat.TRANSLUCENT)
-		wm.addView(root, params)
+		getSystemService(WindowManager::class.java).addView(root, params)
 		overlayRoot = root
+		return OverlayViews(root, subtitleView, debugView)
+	}
+
+	private fun newTranslator(source: FrameSource, views: OverlayViews): SubtitleTranslator
+	{
+		val prefs = Preferences(this)
+		return SubtitleTranslator(source, views.subtitleView, if(prefs.subtitleDebug) views.debugView else null,
+			ClaudeTranslator.fromPreferences(prefs), prefs.slangEnabled)
+	}
+
+	private fun showUsbOverlay(device: android.hardware.usb.UsbDevice)
+	{
+		val views = buildOverlay()
+		val (source, info) = try { UsbCaptureFrameSource.open(this, device) }
+			catch(e: Throwable) { null to e.toString() }
+		if(source == null)
+		{
+			views.subtitleView.text = getString(R.string.usb_capture_open_failed, info)
+			views.subtitleView.visibility = View.VISIBLE
+			views.root.postDelayed({ stopSelf() }, 10000)
+			return
+		}
+		frameSources.add(source)
+		val tr = newTranslator(source, views)
+		translator = tr
+		tr.showText(getString(R.string.usb_capture_started, info))
+		views.root.postDelayed({ tr.showText(null); tr.start() }, 3000)
+	}
+
+	private fun showOverlay(connectInfo: ConnectInfo)
+	{
+		val views = buildOverlay()
+		val subtitleView = views.subtitleView
+		val videoW = connectInfo.videoProfile.width
+		val videoH = connectInfo.videoProfile.height
+
+		// Fallback only: a tiny SurfaceView (practically invisible) that PixelCopy can read.
+		val surfaceView = SurfaceView(this)
+		surfaceView.holder.setFixedSize(videoW, videoH)
+		views.root.addView(surfaceView, 0, FrameLayout.LayoutParams(2, 2, Gravity.TOP or Gravity.START))
 
 		val streamSession = StreamSession(connectInfo, LogManager(this), false, StreamInput(this, Preferences(this)))
 		session = streamSession
@@ -193,10 +257,7 @@ class HdmiSubtitleService : Service()
 		val readerSource = ImageReaderFrameSource(videoW, videoH)
 		frameSources.add(readerSource)
 		streamSession.setOutputSurface(readerSource.surface)
-		val showDebug = Preferences(this).subtitleDebug
-		debugView.visibility = if(showDebug) View.VISIBLE else View.GONE
-		val tr = SubtitleTranslator(readerSource, subtitleView, if(showDebug) debugView else null,
-			ClaudeTranslator.fromPreferences(Preferences(this)), Preferences(this).slangEnabled)
+		val tr = newTranslator(readerSource, views)
 		translator = tr
 
 		tr.showText(getString(R.string.hdmi_subtitles_connecting))
@@ -241,6 +302,7 @@ class HdmiSubtitleService : Service()
 		androidx.preference.PreferenceManager.getDefaultSharedPreferences(this).unregisterOnSharedPreferenceChangeListener(prefsListener)
 		subtitleTextView = null
 		isRunning = false
+		isUsbMode = false
 		stateObserver?.let { session?.state?.removeObserver(it) }
 		translator?.release()
 		translator = null

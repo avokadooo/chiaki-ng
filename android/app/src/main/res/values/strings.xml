@@ -133,6 +133,14 @@
     <string name="hdmi_subtitles_started">הכתוביות פועלות. עבור עכשיו ל-HDMI של ה-PS5.</string>
     <string name="hdmi_subtitles_stopped">כתוביות HDMI נעצרו</string>
     <string name="hdmi_subtitles_permission">צריך הרשאה להציג חלון מעל אפליקציות אחרות.\n\nבטלוויזיה בלי מסך הגדרה לזה, הרץ ממחשב:\nadb shell appops set com.metallic.chiaki SYSTEM_ALERT_WINDOW allow</string>
+    <string name="action_usb_capture">🎥  כתוביות מכרטיס לכידה (USB)</string>
+    <string name="action_usb_capture_stop">⏹  עצור כתוביות</string>
+    <string name="usb_capture_not_found">לא נמצא כרטיס לכידה מחובר ל-USB.\n\nבדוק שהכרטיס מחובר לחיבור ה-USB של הטלוויזיה, שהפלייסטיישן מחובר ל-HDMI IN שלו, ושה-HDMI OUT שלו מחובר לטלוויזיה.</string>
+    <string name="usb_capture_denied">לא ניתנה הרשאה לכרטיס הלכידה</string>
+    <string name="usb_capture_open_failed">פתיחת כרטיס הלכידה נכשלה: %s</string>
+    <string name="usb_capture_started">כרטיס לכידה מחובר ✔ (%s)\nעבור עכשיו לכניסת ה-HDMI של הקונסולה</string>
+    <string name="usb_capture_starting">הכתוביות פועלות מכרטיס הלכידה. עבור עכשיו ל-HDMI של הקונסולה.</string>
+    <string name="usb_capture_hdcp_hint">טיפ: אם רואים רק מסך שחור – ב-PS5 כבה HDCP (הגדרות ← מערכת ← HDMI).</string>
     <string name="hdmi_subtitles_open_settings">פתח הגדרות</string>
     <string name="host_action_hdmi">🎮  משחק ב-HDMI עם כתוביות בעברית</string>
     <string name="host_action_hdmi_stop">⏹  עצור כתוביות HDMI</string>
