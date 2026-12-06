@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#162d50</color>
-    <color name="primary_dark">#000128</color>
-    <color name="accent">#ffaaee</color>
+    <color name="primary">#161A26</color>
+    <color name="primary_dark">#0B0D14</color>
+    <color name="accent">#5CE1FF</color>
 
     <color name="stream_text">@android:color/white</color>
     <color name="stream_background">@android:color/black</color>
@@ -15,4 +15,18 @@
     <color name="control_pressed">#88ffffff</color>
 
     <color name="item_delete_background">#B71C1C</color>
+
+    <!-- AT-gaming -->
+    <color name="at_bg">#0B0D14</color>
+    <color name="at_surface">#161A26</color>
+    <color name="at_surface_focus">#232A3F</color>
+    <color name="at_stroke">#262C40</color>
+    <color name="at_purple">#7C4DFF</color>
+    <color name="at_cyan">#00E5FF</color>
+    <color name="at_text">#FFFFFF</color>
+    <color name="at_text_secondary">#9AA3B8</color>
+    <color name="at_green">#2EE59D</color>
+    <color name="at_amber">#FFB020</color>
+    <color name="at_red">#FF5470</color>
+    <color name="at_dialog">#1C2030</color>
 </resources>

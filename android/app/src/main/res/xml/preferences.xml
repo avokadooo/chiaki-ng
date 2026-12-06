@@ -3,6 +3,37 @@
     xmlns:tools="http://schemas.android.com/tools"
     xmlns:android="http://schemas.android.com/apk/res/android">
     <PreferenceCategory
+        app:key="category_subtitles"
+        app:title="@string/at_pref_cat_subtitles">
+        <ListPreference
+            app:key="@string/preferences_subtitle_size_key"
+            app:title="@string/subtitle_size_title"
+            app:entries="@array/subtitle_size_names"
+            app:entryValues="@array/subtitle_size_values"
+            app:defaultValue="26"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
+            app:key="@string/preferences_translation_engine_key"
+            app:title="@string/translation_engine_title"
+            app:entries="@array/translation_engine_names"
+            app:entryValues="@array/translation_engine_values"
+            app:defaultValue="local"
+            app:useSimpleSummaryProvider="true" />
+        <CheckBoxPreference
+            app:key="@string/preferences_slang_enabled_key"
+            app:title="@string/slang_enabled_title"
+            app:summary="@string/slang_enabled_summary"
+            app:defaultValue="true" />
+        <EditTextPreference
+            app:key="@string/preferences_claude_api_key_key"
+            app:title="@string/claude_api_key_title" />
+        <SwitchPreference
+            app:key="@string/preferences_subtitle_debug_key"
+            app:title="@string/subtitle_debug_title"
+            app:summary="@string/subtitle_debug_summary"
+            app:defaultValue="false" />
+    </PreferenceCategory>
+    <PreferenceCategory
         app:key="category_general"
         app:title="@string/preferences_category_title_general">
         <Preference
@@ -12,77 +43,31 @@
             app:title="@string/preferences_registered_hosts_title"
             app:fragment="com.metallic.chiaki.settings.SettingsRegisteredHostsFragment"
             app:icon="@drawable/ic_console_simple"/>
-
-        <ListPreference
-            app:key="@string/preferences_subtitle_size_key"
-            app:title="@string/subtitle_size_title"
-            app:entries="@array/subtitle_size_names"
-            app:entryValues="@array/subtitle_size_values"
-            app:defaultValue="26"
-            app:useSimpleSummaryProvider="true" />
-
-        <ListPreference
-            app:key="@string/preferences_translation_engine_key"
-            app:title="@string/translation_engine_title"
-            app:entries="@array/translation_engine_names"
-            app:entryValues="@array/translation_engine_values"
-            app:defaultValue="local"
-            app:useSimpleSummaryProvider="true" />
-
-        <CheckBoxPreference
-            app:key="@string/preferences_slang_enabled_key"
-            app:title="@string/slang_enabled_title"
-            app:summary="@string/slang_enabled_summary"
-            app:defaultValue="true" />
-
-        <EditTextPreference
-            app:key="@string/preferences_claude_api_key_key"
-            app:title="@string/claude_api_key_title" />
-
-        <SwitchPreference
-            app:key="@string/preferences_subtitle_debug_key"
-            app:title="@string/subtitle_debug_title"
-            app:summary="@string/subtitle_debug_summary"
-            app:defaultValue="false" />
-
+    </PreferenceCategory>
+    <PreferenceCategory
+        app:key="category_controller"
+        app:title="@string/at_pref_cat_controller">
         <SwitchPreference
             app:key="@string/preferences_swap_cross_moon_key"
             app:title="@string/preferences_swap_cross_moon_title"
             app:summary="@string/preferences_swap_cross_moon_summary"
             app:icon="@drawable/ic_gamepad" />
-
         <SwitchPreference
             app:key="@string/preferences_rumble_enabled_key"
             app:title="@string/preferences_rumble_enabled_title"
             app:summary="@string/preferences_rumble_enabled_summary"
             app:icon="@drawable/ic_rumble" />
-
         <SwitchPreference
             app:key="@string/preferences_motion_enabled_key"
             app:title="@string/preferences_motion_enabled_title"
             app:summary="@string/preferences_motion_enabled_summary"
             app:icon="@drawable/ic_motion" />
-
         <SwitchPreference
             app:key="@string/preferences_button_haptic_enabled_key"
             app:title="@string/preferences_button_haptic_enabled_title"
             app:summary="@string/preferences_button_haptic_enabled_summary"
             app:icon="@drawable/ic_button_haptic" />
-
-        <SwitchPreference
-            app:key="@string/preferences_log_verbose_key"
-            app:title="@string/preferences_log_verbose_title"
-            app:summary="@string/preferences_log_verbose_summary"
-            app:icon="@drawable/ic_log" />
-
-        <Preference
-            app:key="logs"
-            app:summary="@string/preferences_logs_summary"
-            app:title="@string/preferences_logs_title"
-            app:fragment="com.metallic.chiaki.settings.SettingsLogsFragment"
-            app:icon="@drawable/ic_log"/>
     </PreferenceCategory>
-
     <PreferenceCategory
         app:key="category_stream"
         app:title="@string/preferences_category_title_stream">
@@ -124,5 +109,16 @@
             app:summary="@string/preferences_import_settings_summary"
             app:title="@string/preferences_import_settings_title"
             app:icon="@drawable/ic_import"/>
+        <SwitchPreference
+            app:key="@string/preferences_log_verbose_key"
+            app:title="@string/preferences_log_verbose_title"
+            app:summary="@string/preferences_log_verbose_summary"
+            app:icon="@drawable/ic_log" />
+        <Preference
+            app:key="logs"
+            app:summary="@string/preferences_logs_summary"
+            app:title="@string/preferences_logs_title"
+            app:fragment="com.metallic.chiaki.settings.SettingsLogsFragment"
+            app:icon="@drawable/ic_log"/>
     </PreferenceCategory>
 </PreferenceScreen>

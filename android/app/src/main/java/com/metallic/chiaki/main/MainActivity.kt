@@ -5,10 +5,7 @@ package com.metallic.chiaki.main
 import android.app.ActivityOptions
 import android.content.Intent
 import android.os.Bundle
-import android.view.Menu
-import android.view.MenuItem
 import android.view.View
-import androidx.activity.addCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
@@ -31,69 +28,76 @@ class MainActivity : AppCompatActivity()
 	private lateinit var viewModel: MainViewModel
 
 	private lateinit var binding: ActivityMainBinding
-	private var discoveryMenuItem: MenuItem? = null
 
 	override fun onCreate(savedInstanceState: Bundle?)
 	{
 		super.onCreate(savedInstanceState)
 		binding = ActivityMainBinding.inflate(layoutInflater)
 		setContentView(binding.root)
+		title = getString(R.string.app_name)
 
-		title = ""
-		setSupportActionBar(binding.toolbar)
-
-		binding.floatingActionButton.setOnClickListener {
-			expandFloatingActionButton(!binding.floatingActionButton.isExpanded)
+		binding.tileUsb.setOnClickListener { usbCaptureSubtitles() }
+		binding.tileAdd.setOnClickListener { addConsoleDialog() }
+		binding.tileSettings.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
+		binding.statusChip.setOnClickListener { stopSubtitles() }
+		binding.discoveryChip.setOnClickListener {
+			viewModel.discoveryManager.active = !(viewModel.discoveryActive.value ?: false)
 		}
-		binding.floatingActionButtonDialBackground.setOnClickListener {
-			expandFloatingActionButton(false)
-		}
-
-		binding.addManualButton.setOnClickListener { addManualConsole() }
-		binding.addManualLabelButton.setOnClickListener { addManualConsole() }
-
-		binding.registerButton.setOnClickListener { showRegistration() }
-		binding.registerLabelButton.setOnClickListener { showRegistration() }
-
-		setupBackNavigation()
 
 		viewModel = ViewModelProvider(this, viewModelFactory { MainViewModel(getDatabase(this), Preferences(this)) })
 			.get(MainViewModel::class.java)
 
-		val recyclerViewAdapter = DisplayHostRecyclerViewAdapter(this::hostTriggered, this::wakeupHost, this::editHost, this::deleteHost, this::hdmiSubtitles)
+		val recyclerViewAdapter = DisplayHostRecyclerViewAdapter(this::hostTriggered, this::hostOptions)
 		binding.hostsRecyclerView.adapter = recyclerViewAdapter
-		binding.hostsRecyclerView.layoutManager = LinearLayoutManager(this)
+		binding.hostsRecyclerView.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+		binding.hostsRecyclerView.itemAnimator = null
 		viewModel.displayHosts.observe(this, Observer {
-			val top = binding.hostsRecyclerView.computeVerticalScrollOffset() == 0
 			recyclerViewAdapter.hosts = it
-			if(top)
-				binding.hostsRecyclerView.scrollToPosition(0)
 			updateEmptyInfo()
 		})
 
 		viewModel.discoveryActive.observe(this, Observer { active ->
-			discoveryMenuItem?.let { updateDiscoveryMenuItem(it, active) }
+			binding.discoveryChip.setText(if(active) R.string.at_discovery_on else R.string.at_discovery_off)
 			updateEmptyInfo()
 		})
+
+		binding.tileUsb.requestFocus()
 	}
 
 	private fun updateEmptyInfo()
 	{
-		if(viewModel.displayHosts.value?.isEmpty() ?: true)
+		val empty = viewModel.displayHosts.value?.isEmpty() ?: true
+		binding.emptyInfoLayout.visibility = if(empty) View.VISIBLE else View.GONE
+		binding.hostsRecyclerView.visibility = if(empty) View.INVISIBLE else View.VISIBLE
+		if(empty)
 		{
-			binding.emptyInfoLayout.visibility = View.VISIBLE
 			val discoveryActive = viewModel.discoveryActive.value ?: false
 			binding.emptyInfoImageView.setImageResource(if(discoveryActive) R.drawable.ic_discover_on else R.drawable.ic_discover_off)
-			binding.emptyInfoTextView.setText(if(discoveryActive) R.string.display_hosts_empty_discovery_on_info else R.string.display_hosts_empty_discovery_off_info)
+			binding.emptyInfoTextView.setText(if(discoveryActive) R.string.at_empty_on else R.string.at_empty_off)
 		}
-		else
-			binding.emptyInfoLayout.visibility = View.GONE
 	}
 
-	private fun expandFloatingActionButton(expand: Boolean)
+	/** Shows the green "subtitles running" chip and flips the USB tile to "stop". */
+	private fun updateRunningState()
 	{
-		binding.floatingActionButton.isExpanded = expand
-		binding.floatingActionButton.isActivated = binding.floatingActionButton.isExpanded
+		val running = com.metallic.chiaki.stream.HdmiSubtitleService.isRunning
+		binding.statusChip.visibility = if(running) View.VISIBLE else View.GONE
+		binding.tileUsbTitle.setText(if(running) R.string.at_tile_usb_stop else R.string.at_tile_usb)
+	}
+
+	private fun stopSubtitles()
+	{
+		com.metallic.chiaki.stream.HdmiSubtitleService.stop(this)
+		android.widget.Toast.makeText(this, R.string.hdmi_subtitles_stopped, android.widget.Toast.LENGTH_LONG).show()
+		binding.root.postDelayed({ updateRunningState() }, 300)
+		updateRunningState()
+		binding.tileUsb.requestFocus()
+	}
+
+	override fun onResume()
+	{
+		super.onResume()
+		updateRunningState()
 	}
 
 	override fun onStart()
@@ -108,66 +112,22 @@ class MainActivity : AppCompatActivity()
 		viewModel.discoveryManager.pause()
 	}
 
-	private fun setupBackNavigation()
+	private fun addConsoleDialog()
 	{
-		onBackPressedDispatcher.addCallback(this) {
-			if(binding.floatingActionButton.isExpanded)
-			{
-				expandFloatingActionButton(false)
-			}
-			else
-			{
-				isEnabled = false
-				onBackPressedDispatcher.onBackPressed()
-			}
-		}
-	}
-
-	override fun onCreateOptionsMenu(menu: Menu): Boolean
-	{
-		menuInflater.inflate(R.menu.main, menu)
-		val discoveryItem = menu.findItem(R.id.action_discover)
-		discoveryMenuItem = discoveryItem
-		val discoveryActive = viewModel.discoveryActive.value ?: false
-		updateDiscoveryMenuItem(discoveryItem, discoveryActive)
-		return true
-	}
-
-	private fun updateDiscoveryMenuItem(item: MenuItem, active: Boolean)
-	{
-		item.isChecked = active
-		item.setIcon(if(active) R.drawable.ic_discover_on else R.drawable.ic_discover_off)
-	}
-
-	override fun onOptionsItemSelected(item: MenuItem): Boolean = when(item.itemId)
-	{
-		R.id.action_discover ->
-		{
-			viewModel.discoveryManager.active = !(viewModel.discoveryActive.value ?: false)
-			true
-		}
-
-		R.id.action_usb_capture ->
-		{
-			usbCaptureSubtitles()
-			true
-		}
-
-		R.id.action_settings ->
-		{
-			Intent(this, SettingsActivity::class.java).also {
-				startActivity(it)
-			}
-			true
-		}
-
-		else -> super.onOptionsItemSelected(item)
+		val actions = listOf<Pair<String, () -> Unit>>(
+			getString(R.string.at_add_register) to { showRegistration() },
+			getString(R.string.at_add_manual) to { addManualConsole() })
+		MaterialAlertDialogBuilder(this)
+			.setTitle(R.string.at_add_title)
+			.setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }
+			.setNegativeButton(android.R.string.cancel) { _, _ -> }
+			.show()
 	}
 
 	private fun addManualConsole()
 	{
 		Intent(this, EditManualConsoleActivity::class.java).also {
-			it.putRevealExtra(binding.addManualButton, binding.rootLayout)
+			it.putRevealExtra(binding.tileAdd, binding.rootLayout)
 			startActivity(it, ActivityOptions.makeSceneTransitionAnimation(this).toBundle())
 		}
 	}
@@ -175,9 +135,32 @@ class MainActivity : AppCompatActivity()
 	private fun showRegistration()
 	{
 		Intent(this, RegistActivity::class.java).also {
-			it.putRevealExtra(binding.registerButton, binding.rootLayout)
+			it.putRevealExtra(binding.tileAdd, binding.rootLayout)
 			startActivity(it, ActivityOptions.makeSceneTransitionAnimation(this).toBundle())
 		}
+	}
+
+	/** Long press on a console card: edit / delete (manual consoles), wake up. */
+	private fun hostOptions(host: DisplayHost)
+	{
+		val actions = mutableListOf<Pair<String, () -> Unit>>()
+		if(host.registeredHost != null)
+			actions += getString(R.string.host_action_wakeup) to { wakeupHost(host) }
+		if(host is ManualDisplayHost)
+		{
+			actions += getString(R.string.at_host_edit) to { editHost(host) }
+			actions += getString(R.string.at_host_delete) to { deleteHost(host) }
+		}
+		if(actions.isEmpty())
+		{
+			android.widget.Toast.makeText(this, R.string.at_host_no_actions, android.widget.Toast.LENGTH_SHORT).show()
+			return
+		}
+		MaterialAlertDialogBuilder(this)
+			.setTitle(host.name ?: host.host)
+			.setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }
+			.setNegativeButton(android.R.string.cancel) { _, _ -> }
+			.show()
 	}
 
 	/** OK on a console card: registered → one big remote-friendly action list, otherwise register it. */
@@ -186,7 +169,12 @@ class MainActivity : AppCompatActivity()
 		val registeredHost = host.registeredHost
 		if(registeredHost == null)
 		{
-			startRegistration(host)
+			MaterialAlertDialogBuilder(this)
+				.setTitle(host.name ?: host.host)
+				.setMessage(R.string.at_unregistered_hint)
+				.setPositiveButton(R.string.at_register_now) { _, _ -> startRegistration(host) }
+				.setNegativeButton(android.R.string.cancel) { _, _ -> }
+				.show()
 			return
 		}
 
@@ -198,6 +186,11 @@ class MainActivity : AppCompatActivity()
 			getString(R.string.host_action_wakeup) to { wakeupHost(host) },
 			getString(R.string.host_action_reregister) to { startRegistration(host) },
 			getString(R.string.host_action_unregister) to { unregister(host) })
+		if(host is ManualDisplayHost)
+		{
+			actions += getString(R.string.at_host_edit) to { editHost(host) }
+			actions += getString(R.string.at_host_delete) to { deleteHost(host) }
+		}
 		MaterialAlertDialogBuilder(this)
 			.setTitle(host.name ?: host.host)
 			.setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }
@@ -277,13 +270,6 @@ class MainActivity : AppCompatActivity()
 			.show()
 	}
 
-	override fun onPrepareOptionsMenu(menu: Menu): Boolean
-	{
-		menu.findItem(R.id.action_usb_capture)?.setTitle(
-			if(com.metallic.chiaki.stream.HdmiSubtitleService.isRunning) R.string.action_usb_capture_stop else R.string.action_usb_capture)
-		return super.onPrepareOptionsMenu(menu)
-	}
-
 	/** Returns false (after explaining) when the floating window is not allowed yet. */
 	private fun ensureOverlayPermission(): Boolean
 	{
@@ -315,8 +301,7 @@ class MainActivity : AppCompatActivity()
 		val service = com.metallic.chiaki.stream.HdmiSubtitleService
 		if(service.isRunning)
 		{
-			service.stop(this)
-			android.widget.Toast.makeText(this, R.string.hdmi_subtitles_stopped, android.widget.Toast.LENGTH_LONG).show()
+			stopSubtitles()
 			return
 		}
 		if(!ensureOverlayPermission())
@@ -357,6 +342,7 @@ class MainActivity : AppCompatActivity()
 	private fun startUsbCapture(device: android.hardware.usb.UsbDevice)
 	{
 		com.metallic.chiaki.stream.HdmiSubtitleService.startUsb(this, device)
+		binding.root.postDelayed({ updateRunningState() }, 300)
 		android.widget.Toast.makeText(this, getString(R.string.usb_capture_starting) + "\n" + getString(R.string.usb_capture_hdcp_hint),
 			android.widget.Toast.LENGTH_LONG).show()
 	}
@@ -365,33 +351,16 @@ class MainActivity : AppCompatActivity()
 	{
 		if(com.metallic.chiaki.stream.HdmiSubtitleService.isRunning)
 		{
-			com.metallic.chiaki.stream.HdmiSubtitleService.stop(this)
-			android.widget.Toast.makeText(this, R.string.hdmi_subtitles_stopped, android.widget.Toast.LENGTH_LONG).show()
+			stopSubtitles()
 			return
 		}
 		val registeredHost = host.registeredHost ?: return
-		if(!com.metallic.chiaki.stream.HdmiSubtitleService.canDrawOverlays(this))
-		{
-			MaterialAlertDialogBuilder(this)
-				.setMessage(R.string.hdmi_subtitles_permission)
-				.setPositiveButton(R.string.hdmi_subtitles_open_settings) { _, _ ->
-					try
-					{
-						startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-							android.net.Uri.parse("package:$packageName")))
-					}
-					catch(e: Exception)
-					{
-						android.widget.Toast.makeText(this, R.string.hdmi_subtitles_permission, android.widget.Toast.LENGTH_LONG).show()
-					}
-				}
-				.setNegativeButton(android.R.string.cancel) { _, _ -> }
-				.show()
+		if(!ensureOverlayPermission())
 			return
-		}
 		val connectInfo = ConnectInfo(host.isPS5, host.host, registeredHost.rpRegistKey, registeredHost.rpKey, Preferences(this).videoProfile)
 		com.metallic.chiaki.stream.HdmiSubtitleService.start(this, connectInfo)
 		android.widget.Toast.makeText(this, R.string.hdmi_subtitles_started, android.widget.Toast.LENGTH_LONG).show()
+		binding.root.postDelayed({ updateRunningState() }, 300)
 	}
 
 	private fun wakeupHost(host: DisplayHost)

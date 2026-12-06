@@ -3,29 +3,35 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:orientation="vertical"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@drawable/at_bg_home"
+    android:layoutDirection="rtl">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:layout_constraintTop_toTopOf="parent"
+        android:background="@android:color/transparent"
+        android:paddingStart="32dp"
         android:theme="@style/AppTheme.Toolbar">
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/titleTextView"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:fontFamily="sans-serif-condensed"
+            android:layout_gravity="start|center_vertical"
+            android:fontFamily="sans-serif-black"
             android:text="@string/title_settings"
-            android:textColor="?attr/colorOnPrimary"
-            android:textSize="20dp"/>
+            android:textColor="@color/at_text"
+            android:textSize="24sp"/>
     </com.google.android.material.appbar.MaterialToolbar>
 
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:id="@+id/settingsFragment"
+        android:paddingStart="32dp"
+        android:paddingEnd="32dp"
         app:layout_constraintTop_toBottomOf="@id/toolbar"
         app:layout_constraintBottom_toBottomOf="parent" />
 

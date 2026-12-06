@@ -7,9 +7,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AnimationUtils
-import android.widget.PopupMenu
-import androidx.core.view.isGone
-import androidx.core.view.isVisible
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.metallic.chiaki.R
@@ -30,10 +28,7 @@ class DisplayHostDiffCallback(val old: List<DisplayHost>, val new: List<DisplayH
 
 class DisplayHostRecyclerViewAdapter(
 	val clickCallback: (DisplayHost) -> Unit,
-	val wakeupCallback: (DisplayHost) -> Unit,
-	val editCallback: (DisplayHost) -> Unit,
-	val deleteCallback: (DisplayHost) -> Unit,
-	val hdmiSubtitlesCallback: (DisplayHost) -> Unit
+	val longClickCallback: (DisplayHost) -> Unit
 ): RecyclerView.Adapter<DisplayHostRecyclerViewAdapter.ViewHolder>()
 {
 	var hosts: List<DisplayHost> = listOf()
@@ -56,78 +51,41 @@ class DisplayHostRecyclerViewAdapter(
 		val context = holder.itemView.context
 		val host = hosts[position]
 		holder.binding.also {
-			it.nameTextView.text = host.name
-			it.hostTextView.text = context.getString(R.string.display_host_host, host.host)
-			val id = host.id
-			it.idTextView.text =
-				if(id != null)
-					context.getString(
-						if(host.isRegistered)
-							R.string.display_host_id_registered
-						else
-							R.string.display_host_id_unregistered,
-						id)
-				else
-					""
+			it.nameTextView.text = host.name ?: host.host
+			it.hostTextView.text = host.host
+			it.badgeTextView.setText(when
+			{
+				host.isRegistered -> R.string.at_badge_registered
+				host is ManualDisplayHost -> R.string.at_badge_manual
+				else -> R.string.at_badge_unregistered
+			})
 			it.bottomInfoTextView.text = (host as? DiscoveredDisplayHost)?.discoveredHost?.let { discoveredHost ->
-				if(discoveredHost.runningAppName != null || discoveredHost.runningAppTitleid != null)
-					context.getString(R.string.display_host_app_title_id, discoveredHost.runningAppName ?: "", discoveredHost.runningAppTitleid ?: "")
-				else
-					""
+				val app = discoveredHost.runningAppName ?: discoveredHost.runningAppTitleid
+				if(app != null) "🎮  $app" else ""
 			} ?: ""
-			it.discoveredIndicatorLayout.visibility = if(host is DiscoveredDisplayHost) View.VISIBLE else View.GONE
+			val state = (host as? DiscoveredDisplayHost)?.discoveredHost?.state
+			val (stateText, stateColor) = when(state)
+			{
+				DiscoveryHost.State.READY -> R.string.at_state_ready to R.color.at_green
+				DiscoveryHost.State.STANDBY -> R.string.at_state_standby to R.color.at_amber
+				else -> R.string.at_state_unknown to R.color.at_text_secondary
+			}
+			val color = ContextCompat.getColor(context, stateColor)
+			it.stateTextView.setText(stateText)
+			it.stateTextView.setTextColor(color)
+			it.stateDot.setColorFilter(color)
 			it.stateIndicatorImageView.setImageResource(
-				when
+				when(state)
 				{
-					host is DiscoveredDisplayHost -> when(host.discoveredHost.state)
-					{
-						DiscoveryHost.State.STANDBY -> if(host.isPS5) R.drawable.ic_console_ps5_standby else R.drawable.ic_console_standby
-						DiscoveryHost.State.READY -> if(host.isPS5) R.drawable.ic_console_ps5_ready else R.drawable.ic_console_ready
-						else -> if(host.isPS5) R.drawable.ic_console_ps5 else R.drawable.ic_console
-					}
-					host.isPS5 -> R.drawable.ic_console_ps5
-					else -> R.drawable.ic_console
+					DiscoveryHost.State.STANDBY -> if(host.isPS5) R.drawable.ic_console_ps5_standby else R.drawable.ic_console_standby
+					DiscoveryHost.State.READY -> if(host.isPS5) R.drawable.ic_console_ps5_ready else R.drawable.ic_console_ready
+					else -> if(host.isPS5) R.drawable.ic_console_ps5 else R.drawable.ic_console
 				}
 			)
+			it.root.contentDescription = "${it.nameTextView.text}, ${context.getString(stateText)}"
 			it.root.setOnClickListener { clickCallback(host) }
-			// Long press (e.g. holding OK on a TV remote) opens the same menu as the ⋮ button.
-			it.root.setOnLongClickListener { _ -> it.menuButton.isVisible && it.menuButton.performClick() }
-
-			val canWakeup = host.registeredHost != null
-			val canEditDelete = host is ManualDisplayHost
-			if(canWakeup || canEditDelete)
-			{
-				it.menuButton.isVisible = true
-				it.menuButton.setOnClickListener { _ ->
-					val menu = PopupMenu(context, it.menuButton)
-					menu.menuInflater.inflate(R.menu.display_host, menu.menu)
-					menu.menu.findItem(R.id.action_wakeup).isVisible = canWakeup
-					menu.menu.findItem(R.id.action_hdmi_subtitles).let { item ->
-						item.isVisible = canWakeup
-						if(com.metallic.chiaki.stream.HdmiSubtitleService.isRunning)
-							item.setTitle(R.string.action_hdmi_subtitles_stop)
-					}
-					menu.menu.findItem(R.id.action_edit).isVisible = canEditDelete
-					menu.menu.findItem(R.id.action_delete).isVisible = canEditDelete
-					menu.setOnMenuItemClickListener { menuItem ->
-						when(menuItem.itemId)
-						{
-							R.id.action_hdmi_subtitles -> hdmiSubtitlesCallback(host)
-							R.id.action_wakeup -> wakeupCallback(host)
-							R.id.action_edit -> editCallback(host)
-							R.id.action_delete -> deleteCallback(host)
-							else -> return@setOnMenuItemClickListener false
-						}
-						true
-					}
-					menu.show()
-				}
-			}
-			else
-			{
-				it.menuButton.isGone = true
-				it.menuButton.setOnClickListener(null)
-			}
+			// holding OK on a TV remote
+			it.root.setOnLongClickListener { longClickCallback(host); true }
 		}
 	}
 }
