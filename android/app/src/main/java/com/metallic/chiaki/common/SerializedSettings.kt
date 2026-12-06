@@ -11,6 +11,7 @@ import android.util.Log
 import androidx.core.content.FileProvider
 import androidx.room.*
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.metallic.chiaki.main.showRtl
 import com.metallic.chiaki.R
 import com.metallic.chiaki.lib.Target
 import com.squareup.moshi.*
@@ -152,8 +153,7 @@ fun importSettingsFromUri(activity: Activity, uri: Uri, scope: CoroutineScope)
 		MaterialAlertDialogBuilder(activity)
 			.setMessage(activity.getString(R.string.alert_message_import_failed, msg))
 			.setPositiveButton(R.string.action_import_failed_ack) { _, _ -> }
-			.create()
-			.show()
+			.showRtl()
 	}
 
 	try
@@ -211,8 +211,7 @@ fun importSettingsFromUri(activity: Activity, uri: Uri, scope: CoroutineScope)
 					getDatabase(activity).importDao().import(settings)
 				}
 			}
-			.create()
-			.show()
+			.showRtl()
 	}
 	catch(e: IOException)
 	{

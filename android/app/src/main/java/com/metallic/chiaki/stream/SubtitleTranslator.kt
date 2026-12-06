@@ -61,12 +61,22 @@ class SubtitleTranslator(
 	private val workHandler = Handler(workThread.looper)
 	private val workExecutor = java.util.concurrent.Executor { workHandler.post(it) }
 
-	private val recognizer: TextRecognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-	private val translator: Translator = Translation.getClient(
-		TranslatorOptions.Builder()
-			.setSourceLanguage(TranslateLanguage.ENGLISH)
-			.setTargetLanguage(TranslateLanguage.HEBREW)
-			.build())
+	// ML Kit clients take seconds to create on a slow TV: build them on the work thread, never on the main thread
+	private val recognizerLazy = lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+	private val translatorLazy = lazy {
+		Translation.getClient(
+			TranslatorOptions.Builder()
+				.setSourceLanguage(TranslateLanguage.ENGLISH)
+				.setTargetLanguage(TranslateLanguage.HEBREW)
+				.build())
+	}
+	private val recognizer: TextRecognizer get() = recognizerLazy.value
+	private val translator: Translator get() = translatorLazy.value
+
+	init
+	{
+		workHandler.post { recognizer; translator }
+	}
 	private val cache = LruCache<String, String>(300)
 
 	@Volatile private var running = false
@@ -95,6 +105,14 @@ class SubtitleTranslator(
 		if(!modelReady && !downloading)
 		{
 			downloading = true
+			workHandler.post { downloadModel() }
+		}
+		workHandler.post(tick)
+	}
+
+	private fun downloadModel()
+	{
+		run {
 			// only say "downloading" when the model is really missing (it is kept after the first time)
 			com.google.mlkit.common.model.RemoteModelManager.getInstance()
 				.isModelDownloaded(com.google.mlkit.nl.translate.TranslateRemoteModel.Builder(TranslateLanguage.HEBREW).build())
@@ -108,7 +126,6 @@ class SubtitleTranslator(
 					showText("שגיאה בהורדת מודל התרגום")
 				}
 		}
-		workHandler.post(tick)
 	}
 
 	fun stop()
@@ -121,9 +138,11 @@ class SubtitleTranslator(
 	{
 		stop()
 		released = true
-		recognizer.close()
-		translator.close()
 		claude?.release()
+		workHandler.post {
+			if(recognizerLazy.isInitialized()) recognizer.close()
+			if(translatorLazy.isInitialized()) translator.close()
+		}
 		workThread.quitSafely()
 	}
 

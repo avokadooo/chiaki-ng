@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.metallic.chiaki.main.showRtl
 import com.metallic.chiaki.R
 import com.metallic.chiaki.common.ext.putRevealExtra
 import com.metallic.chiaki.common.ext.viewModelFactory
@@ -47,7 +48,7 @@ class SettingsRegisteredHostsFragment: AppCompatDialogFragment(), TitleFragment
 				.setMessage(getString(R.string.alert_message_delete_registered_host, host.serverNickname, host.serverMac.toString()))
 				.setPositiveButton(R.string.action_delete) { _, _ -> viewModel.deleteHost(host) }
 				.setNegativeButton(R.string.action_keep) { _, _ -> }
-				.show()
+				.showRtl()
 		}
 		binding.hostsRecyclerView.layoutManager = LinearLayoutManager(context)
 		binding.hostsRecyclerView.adapter = adapter
@@ -65,8 +66,7 @@ class SettingsRegisteredHostsFragment: AppCompatDialogFragment(), TitleFragment
 					.setNegativeButton(R.string.action_keep) { _, _ ->
 						adapter.notifyItemChanged(pos) // to reset the swipe
 					}
-					.create()
-					.show()
+					.showRtl()
 			}
 		}
 		ItemTouchHelper(itemTouchSwipeCallback).attachToRecyclerView(binding.hostsRecyclerView)

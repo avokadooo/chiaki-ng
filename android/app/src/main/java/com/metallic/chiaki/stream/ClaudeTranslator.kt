@@ -50,13 +50,23 @@ class ClaudeTranslator(apiKey: String)
 	@Volatile var disabledReason: String? = null
 		private set
 
-	private val client: AnthropicClient = AnthropicOkHttpClient.builder()
-		.apiKey(apiKey)
-		.timeout(Duration.ofSeconds(4))
-		.maxRetries(0) // the caller gives up after 2.5 s anyway
-		.build()
+	// built on the first request (a translator thread), never on the main thread: it takes a moment
+	private val clientLazy = lazy {
+		AnthropicOkHttpClient.builder()
+			.apiKey(apiKey)
+			.timeout(Duration.ofSeconds(4))
+			.maxRetries(0) // the caller gives up after 2.5 s anyway
+			.build()
+	}
+	private val client: AnthropicClient get() = clientLazy.value
 
 	private val executor = Executors.newFixedThreadPool(3) { r -> Thread(r, "claude-translate").apply { isDaemon = true } }
+
+	init
+	{
+		// warm up the client in the background so the first subtitle is not slower
+		executor.execute { try { client } catch(e: Exception) { Log.w(TAG, "Claude client failed", e) } }
+	}
 
 	/** [callback] runs on the translator thread with the Hebrew text, or null on any failure. */
 	fun translate(sentence: String, context: List<String>, callback: (String?) -> Unit)
@@ -124,6 +134,7 @@ class ClaudeTranslator(apiKey: String)
 	fun release()
 	{
 		executor.shutdownNow()
-		try { client.close() } catch(_: Exception) {}
+		if(clientLazy.isInitialized())
+			try { client.close() } catch(_: Exception) {}
 	}
 }

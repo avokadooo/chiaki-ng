@@ -19,6 +19,11 @@ import java.lang.IllegalArgumentException
 
 class RegistActivity: AppCompatActivity(), RevealActivity
 {
+	override fun attachBaseContext(newBase: android.content.Context)
+	{
+		super.attachBaseContext(com.metallic.chiaki.common.HebrewLocale.wrap(newBase))
+	}
+
 	companion object
 	{
 		const val EXTRA_HOST = "regist_host"

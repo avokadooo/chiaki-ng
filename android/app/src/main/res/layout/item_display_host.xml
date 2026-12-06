@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="300dp"
-    android:layout_height="180dp"
+    android:layout_height="150dp"
     android:layout_marginEnd="20dp"
     android:background="@drawable/at_bg_tile"
     android:stateListAnimator="@animator/at_focus_scale"
     android:focusable="true"
     android:clickable="true"
     android:orientation="vertical"
-    android:padding="18dp">
+    android:padding="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -18,12 +19,19 @@
         android:orientation="horizontal"
         android:gravity="center_vertical">
 
-        <ImageView
-            android:id="@+id/stateIndicatorImageView"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:src="@drawable/ic_console_ps5"
-            android:importantForAccessibility="no" />
+        <FrameLayout
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/at_bg_icon_circle">
+            <ImageView
+                android:id="@+id/stateIndicatorImageView"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_gamepad"
+                android:importantForAccessibility="no"
+                app:tint="#FFFFFF" />
+        </FrameLayout>
 
         <View
             android:layout_width="0dp"
@@ -48,7 +56,7 @@
         android:id="@+id/nameTextView"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="8dp"
         android:textColor="@color/at_text"
         android:textSize="20sp"
         android:textStyle="bold"
@@ -98,7 +106,7 @@
         android:id="@+id/bottomInfoTextView"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="2dp"
         android:textColor="@color/at_text_secondary"
         android:textSize="13sp"
         android:maxLines="1"

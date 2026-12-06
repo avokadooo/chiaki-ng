@@ -23,6 +23,11 @@ import kotlin.math.max
 
 class RegistExecuteActivity: AppCompatActivity()
 {
+	override fun attachBaseContext(newBase: android.content.Context)
+	{
+		super.attachBaseContext(com.metallic.chiaki.common.HebrewLocale.wrap(newBase))
+	}
+
 	companion object
 	{
 		const val EXTRA_REGIST_INFO = "regist_info"

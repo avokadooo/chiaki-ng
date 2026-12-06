@@ -74,14 +74,6 @@ class DisplayHostRecyclerViewAdapter(
 			it.stateTextView.setText(stateText)
 			it.stateTextView.setTextColor(color)
 			it.stateDot.setColorFilter(color)
-			it.stateIndicatorImageView.setImageResource(
-				when(state)
-				{
-					DiscoveryHost.State.STANDBY -> if(host.isPS5) R.drawable.ic_console_ps5_standby else R.drawable.ic_console_standby
-					DiscoveryHost.State.READY -> if(host.isPS5) R.drawable.ic_console_ps5_ready else R.drawable.ic_console_ready
-					else -> if(host.isPS5) R.drawable.ic_console_ps5 else R.drawable.ic_console
-				}
-			)
 			it.root.contentDescription = "${it.nameTextView.text}, ${context.getString(stateText)}"
 			it.root.setOnClickListener { clickCallback(host) }
 			// holding OK on a TV remote

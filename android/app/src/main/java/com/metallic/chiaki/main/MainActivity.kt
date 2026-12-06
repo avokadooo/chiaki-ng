@@ -25,6 +25,11 @@ import com.metallic.chiaki.stream.StreamActivity
 
 class MainActivity : AppCompatActivity()
 {
+	override fun attachBaseContext(newBase: android.content.Context)
+	{
+		super.attachBaseContext(com.metallic.chiaki.common.HebrewLocale.wrap(newBase))
+	}
+
 	private lateinit var viewModel: MainViewModel
 
 	private lateinit var binding: ActivityMainBinding
@@ -83,6 +88,7 @@ class MainActivity : AppCompatActivity()
 		val running = com.metallic.chiaki.stream.HdmiSubtitleService.isRunning
 		binding.statusChip.visibility = if(running) View.VISIBLE else View.GONE
 		binding.tileUsbTitle.setText(if(running) R.string.at_tile_usb_stop else R.string.at_tile_usb)
+		binding.tileUsbDesc.setText(if(running) R.string.at_tile_usb_stop_desc else R.string.at_tile_usb_desc)
 	}
 
 	private fun stopSubtitles()
@@ -120,8 +126,8 @@ class MainActivity : AppCompatActivity()
 		MaterialAlertDialogBuilder(this)
 			.setTitle(R.string.at_add_title)
 			.setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }
-			.setNegativeButton(android.R.string.cancel) { _, _ -> }
-			.show()
+			.setNegativeButton(R.string.at_cancel) { _, _ -> }
+			.showRtl()
 	}
 
 	private fun addManualConsole()
@@ -159,8 +165,8 @@ class MainActivity : AppCompatActivity()
 		MaterialAlertDialogBuilder(this)
 			.setTitle(host.name ?: host.host)
 			.setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }
-			.setNegativeButton(android.R.string.cancel) { _, _ -> }
-			.show()
+			.setNegativeButton(R.string.at_cancel) { _, _ -> }
+			.showRtl()
 	}
 
 	/** OK on a console card: registered → one big remote-friendly action list, otherwise register it. */
@@ -173,8 +179,8 @@ class MainActivity : AppCompatActivity()
 				.setTitle(host.name ?: host.host)
 				.setMessage(R.string.at_unregistered_hint)
 				.setPositiveButton(R.string.at_register_now) { _, _ -> startRegistration(host) }
-				.setNegativeButton(android.R.string.cancel) { _, _ -> }
-				.show()
+				.setNegativeButton(R.string.at_cancel) { _, _ -> }
+				.showRtl()
 			return
 		}
 
@@ -194,8 +200,8 @@ class MainActivity : AppCompatActivity()
 		MaterialAlertDialogBuilder(this)
 			.setTitle(host.name ?: host.host)
 			.setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }
-			.setNegativeButton(android.R.string.cancel) { _, _ -> }
-			.show()
+			.setNegativeButton(R.string.at_cancel) { _, _ -> }
+			.showRtl()
 	}
 
 	private fun streamInApp(host: DisplayHost)
@@ -222,8 +228,7 @@ class MainActivity : AppCompatActivity()
 					connect()
 				}
 				.setNegativeButton(R.string.action_connect_cancel_connect) { _, _ -> }
-				.create()
-				.show()
+				.showRtl()
 		}
 		else
 			connect()
@@ -251,7 +256,7 @@ class MainActivity : AppCompatActivity()
 				android.widget.Toast.makeText(this, R.string.host_action_unregistered, android.widget.Toast.LENGTH_LONG).show()
 			}
 			.setNegativeButton(R.string.action_keep) { _, _ -> }
-			.show()
+			.showRtl()
 	}
 
 	private fun chooseSubtitleSize()
@@ -266,8 +271,8 @@ class MainActivity : AppCompatActivity()
 				prefs.subtitleSizeSp = values[which]
 				dialog.dismiss()
 			}
-			.setNegativeButton(android.R.string.cancel) { _, _ -> }
-			.show()
+			.setNegativeButton(R.string.at_cancel) { _, _ -> }
+			.showRtl()
 	}
 
 	/** Returns false (after explaining) when the floating window is not allowed yet. */
@@ -288,8 +293,8 @@ class MainActivity : AppCompatActivity()
 					android.widget.Toast.makeText(this, R.string.hdmi_subtitles_permission, android.widget.Toast.LENGTH_LONG).show()
 				}
 			}
-			.setNegativeButton(android.R.string.cancel) { _, _ -> }
-			.show()
+			.setNegativeButton(R.string.at_cancel) { _, _ -> }
+			.showRtl()
 		return false
 	}
 
@@ -311,8 +316,8 @@ class MainActivity : AppCompatActivity()
 		{
 			MaterialAlertDialogBuilder(this)
 				.setMessage(R.string.usb_capture_not_found)
-				.setPositiveButton(android.R.string.ok) { _, _ -> }
-				.show()
+				.setPositiveButton(R.string.at_ok) { _, _ -> }
+				.showRtl()
 			return
 		}
 		val usb = getSystemService(android.hardware.usb.UsbManager::class.java)
@@ -389,7 +394,19 @@ class MainActivity : AppCompatActivity()
 				viewModel.deleteManualHost(host.manualHost)
 			}
 			.setNegativeButton(R.string.action_keep) { _, _ -> }
-			.create()
-			.show()
+			.showRtl()
 	}
+}
+
+/** Hebrew dialogs: right-to-left whatever the device language is. */
+fun MaterialAlertDialogBuilder.showRtl(): androidx.appcompat.app.AlertDialog
+{
+	val dialog = create()
+	dialog.window?.decorView?.layoutDirection = View.LAYOUT_DIRECTION_RTL
+	dialog.show()
+	// a message dialog: put the remote's focus straight on the main button (one OK closes it)
+	if(dialog.listView == null)
+		(dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.takeIf { it.visibility == View.VISIBLE }
+			?: dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE))?.requestFocus()
+	return dialog
 }

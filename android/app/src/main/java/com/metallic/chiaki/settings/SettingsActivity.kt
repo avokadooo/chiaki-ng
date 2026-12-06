@@ -18,6 +18,11 @@ interface TitleFragment
 
 class SettingsActivity: AppCompatActivity(), PreferenceFragmentCompat.OnPreferenceStartFragmentCallback
 {
+	override fun attachBaseContext(newBase: android.content.Context)
+	{
+		super.attachBaseContext(com.metallic.chiaki.common.HebrewLocale.wrap(newBase))
+	}
+
 	private lateinit var binding: ActivitySettingsBinding
 
 	override fun onCreate(savedInstanceState: Bundle?)
