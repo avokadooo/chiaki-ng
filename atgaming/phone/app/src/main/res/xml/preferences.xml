@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+    <PreferenceCategory app:title="@string/cat_translation" app:iconSpaceReserved="false">
+        <ListPreference
+            app:key="translation_engine"
+            app:title="@string/pref_engine"
+            app:entries="@array/engine_names"
+            app:entryValues="@array/engine_values"
+            app:defaultValue="local"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <EditTextPreference
+            app:key="claude_api_key"
+            app:title="@string/pref_claude_key"
+            app:summary="@string/pref_claude_key_summary"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="slang_enabled"
+            app:title="@string/pref_slang"
+            app:summary="@string/pref_slang_summary"
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+    <PreferenceCategory app:title="@string/cat_tv" app:iconSpaceReserved="false">
+        <ListPreference
+            app:key="tv_text_size"
+            app:title="@string/pref_tv_size"
+            app:entries="@array/size_names"
+            app:entryValues="@array/size_values"
+            app:defaultValue="48"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <ListPreference
+            app:key="tv_bottom"
+            app:title="@string/pref_tv_bottom"
+            app:entries="@array/bottom_names"
+            app:entryValues="@array/bottom_values"
+            app:defaultValue="26"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="tv_background"
+            app:title="@string/pref_tv_background"
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <Preference
+            app:key="tv_forget"
+            app:title="@string/pref_tv_forget"
+            app:summary="@string/pref_tv_forget_summary"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+    <PreferenceCategory app:title="@string/cat_xbox" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            app:key="xbox_desktop_site"
+            app:title="@string/pref_desktop"
+            app:summary="@string/pref_desktop_summary"
+            app:defaultValue="true"
+            app:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            app:key="xbox_virtual_gamepad"
+            app:title="@string/pref_gamepad"
+            app:summary="@string/pref_gamepad_summary"
+            app:defaultValue="false"
+            app:iconSpaceReserved="false" />
+        <Preference
+            app:key="xbox_logout"
+            app:title="@string/pref_xbox_logout"
+            app:summary="@string/pref_xbox_logout_summary"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+    <PreferenceCategory app:title="@string/cat_advanced" app:iconSpaceReserved="false">
+        <SwitchPreferenceCompat
+            app:key="debug"
+            app:title="@string/pref_debug"
+            app:defaultValue="false"
+            app:iconSpaceReserved="false" />
+    </PreferenceCategory>
+</PreferenceScreen>

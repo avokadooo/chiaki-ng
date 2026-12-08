@@ -1,0 +1,493 @@
+// SPDX-License-Identifier: LicenseRef-AGPL-3.0-only-OpenSSL
+package com.atgaming.phone.engine
+
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
+import android.util.LruCache
+import com.google.mlkit.common.model.DownloadConditions
+import com.google.mlkit.nl.translate.TranslateLanguage
+import com.google.mlkit.nl.translate.Translation
+import com.google.mlkit.nl.translate.Translator
+import com.google.mlkit.nl.translate.TranslatorOptions
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.TextRecognizer
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * Every [TICK_MS]: takes the subtitle strip of the latest frame from [source], runs OCR when it changed,
+ * translates EN->HE on-device (slang rewritten first) and hands the result to [output] (null = hide).
+ * With [claude], Claude translates instead; on-device only for a sentence Claude does not answer in time.
+ * [debug], when given, receives a short diagnostics readout.
+ * Copied from the AT-gaming TV app; only the output side differs (callbacks instead of views).
+ */
+class SubtitleTranslator(
+	@Volatile var source: FrameSource,
+	/** Called on the main thread with the Hebrew text, or null when the subtitle is gone. */
+	private val output: (String?) -> Unit,
+	private val debug: ((String) -> Unit)? = null,
+	/** When set, sentences are translated by Claude only (on-device only when Claude fails). */
+	private val claude: ClaudeTranslator? = null,
+	/** Rewrite slang before the on-device translator and fix known Hebrew results after it. */
+	private val slangEnabled: Boolean = true)
+{
+	companion object
+	{
+		private const val TAG = "SubtitleTranslator"
+		var REGION = SubtitleRegion(0.15f, 0.72f, 0.85f, 0.96f)
+		private const val TICK_MS = 350L
+		private const val BUSY_TIMEOUT_MS = 9000L // up to 3 sentences may wait for Claude
+		private const val CHANGE_THRESHOLD = 4.0 // low enough that a short word ("Yes.") appearing counts as a change
+		private const val EMPTY_TICKS_TO_HIDE = 3
+		private const val SIMILARITY_SKIP = 0.85
+		private const val STALE_LINE_MS = 12000L // a dialogue line is rarely on screen longer
+		private const val LINE_FORGET_MS = 3000L
+		private const val SHOWN_MAX_MS = 12000L
+		private const val MAX_SENTENCES = 3
+		private const val CLAUDE_TIMEOUT_MS = 2500L
+		private const val CLAUDE_MAX_FAILURES = 3
+	}
+
+	private val mainHandler = Handler(Looper.getMainLooper())
+	private val workThread = HandlerThread("subtitle-ocr").apply { start() }
+	private val workHandler = Handler(workThread.looper)
+	private val workExecutor = java.util.concurrent.Executor { workHandler.post(it) }
+
+	// ML Kit clients take seconds to create on a slow TV: build them on the work thread, never on the main thread
+	private val recognizerLazy = lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+	private val translatorLazy = lazy {
+		Translation.getClient(
+			TranslatorOptions.Builder()
+				.setSourceLanguage(TranslateLanguage.ENGLISH)
+				.setTargetLanguage(TranslateLanguage.HEBREW)
+				.build())
+	}
+	private val recognizer: TextRecognizer get() = recognizerLazy.value
+	private val translator: Translator get() = translatorLazy.value
+
+	init
+	{
+		workHandler.post { recognizer; translator }
+	}
+	private val cache = LruCache<String, String>(300)
+
+	@Volatile private var running = false
+	@Volatile private var busy = false
+	@Volatile private var busySince = 0L
+	@Volatile private var modelReady = false
+	@Volatile private var downloading = false
+	@Volatile private var released = false
+
+	private var lastFingerprint: IntArray? = null
+	private var lastSource = ""
+	private var emptyTicks = 0
+
+	// diagnostics
+	@Volatile private var missedFrames = 0L
+	@Volatile private var ocrRuns = 0L
+	@Volatile private var lastLuma = -1
+	@Volatile private var lastOcr = ""
+	@Volatile private var lastTranslation = ""
+	@Volatile private var lastError = ""
+
+	fun start()
+	{
+		if(running || released) return
+		running = true
+		if(!modelReady && !downloading)
+		{
+			downloading = true
+			workHandler.post { downloadModel() }
+		}
+		workHandler.post(tick)
+	}
+
+	private fun downloadModel()
+	{
+		run {
+			// only say "downloading" when the model is really missing (it is kept after the first time)
+			com.google.mlkit.common.model.RemoteModelManager.getInstance()
+				.isModelDownloaded(com.google.mlkit.nl.translate.TranslateRemoteModel.Builder(TranslateLanguage.HEBREW).build())
+				.addOnSuccessListener { present -> if(!present && !modelReady) showText("מוריד מודל תרגום… (פעם אחת בלבד)") }
+			translator.downloadModelIfNeeded(DownloadConditions.Builder().build())
+				.addOnSuccessListener { modelReady = true; downloading = false; showText(null) }
+				.addOnFailureListener {
+					Log.e(TAG, "Model download failed", it)
+					downloading = false
+					lastError = "model: ${it.message}"
+					showText("שגיאה בהורדת מודל התרגום")
+				}
+		}
+	}
+
+	fun stop()
+	{
+		running = false
+		workHandler.removeCallbacks(tick)
+	}
+
+	fun release()
+	{
+		stop()
+		released = true
+		claude?.release()
+		workHandler.post {
+			if(recognizerLazy.isInitialized()) recognizer.close()
+			if(translatorLazy.isInitialized()) translator.close()
+		}
+		workThread.quitSafely()
+	}
+
+	private val tick = object : Runnable
+	{
+		override fun run()
+		{
+			if(!running) return
+			if(busy && SystemClock.elapsedRealtime() - busySince > BUSY_TIMEOUT_MS)
+				busy = false // a frame request that never came back must not block forever
+			if(modelReady && !busy) capture()
+			// nothing new for a long time (static screen, e.g. a parked car's plate): clear the line
+			if(modelReady && shownSince != 0L && SystemClock.elapsedRealtime() - shownSince > SHOWN_MAX_MS)
+				showText(null)
+			updateDebug()
+			workHandler.postDelayed(this, TICK_MS)
+		}
+	}
+
+	private fun capture()
+	{
+		busy = true
+		busySince = SystemClock.elapsedRealtime()
+		source.request(REGION, workHandler) { bmp ->
+			if(bmp == null)
+			{
+				missedFrames++
+				busy = false
+			}
+			else
+				onFrame(bmp)
+		}
+	}
+
+	private fun onFrame(bmp: Bitmap)
+	{
+		val fp = fingerprint(bmp)
+		lastLuma = fp.average().toInt()
+		val prev = lastFingerprint
+		lastFingerprint = fp
+		if(prev != null && meanDiff(prev, fp) < CHANGE_THRESHOLD)
+		{
+			busy = false
+			return
+		}
+		ocrRuns++
+		recognizer.process(InputImage.fromBitmap(bmp, 0))
+			.addOnSuccessListener(workExecutor) { result ->
+				val now = SystemClock.elapsedRealtime()
+				val text = result.textBlocks.flatMap { it.lines }
+					.sortedBy { it.boundingBox?.top ?: 0 }
+					.map { it.text.replace(Regex("\\s+"), " ").trim() }
+					.filter { it.isNotEmpty() && !looksLikePlate(it) && !isStaleLine(it, now) }
+				forgetUnseenLines(now)
+				lastOcr = text.joinToString(" | ")
+				onOcrLines(text)
+			}
+			.addOnFailureListener(workExecutor) {
+				Log.w(TAG, "OCR failed", it)
+				lastError = "ocr: ${it.message}"
+				busy = false
+			}
+	}
+
+	/**
+	 * Lines are grouped into sentences: a line that does not end a sentence continues on the next one
+	 * (one sentence wrapped over two lines). Each sentence is translated on its own and remembered, so when
+	 * the game adds a new line under an old one, the old translation stays exactly the same and only the
+	 * new one is added below it.
+	 */
+	private fun onOcrLines(lines: List<String>)
+	{
+		val text = lines.joinToString(" ")
+		if(!looksLikeSubtitle(text))
+		{
+			emptyTicks++
+			if(emptyTicks >= EMPTY_TICKS_TO_HIDE && lastSource.isNotEmpty())
+			{
+				lastSource = ""
+				showText(null)
+			}
+			busy = false
+			return
+		}
+		emptyTicks = 0
+		if(similarity(normalize(text), normalize(lastSource)) >= SIMILARITY_SKIP)
+		{
+			busy = false
+			return
+		}
+		lastSource = text
+		val sentences = groupSentences(lines).takeLast(MAX_SENTENCES)
+		translateAll(sentences, 0, ArrayList(), text)
+	}
+
+	private fun groupSentences(lines: List<String>): List<String>
+	{
+		val out = ArrayList<String>()
+		var cur = StringBuilder()
+		for(line in lines)
+		{
+			if(cur.isNotEmpty()) cur.append(' ')
+			cur.append(line)
+			if(endsSentence(line))
+			{
+				out.add(cur.toString())
+				cur = StringBuilder()
+			}
+		}
+		if(cur.isNotEmpty()) out.add(cur.toString())
+		return out
+	}
+
+	private fun endsSentence(line: String): Boolean
+	{
+		val t = line.trimEnd('"', '\'', '”', '’', ')', ' ')
+		return t.endsWith('.') || t.endsWith('!') || t.endsWith('?') || t.endsWith('…') || t.endsWith(':')
+	}
+
+	/** Translation of a sentence seen before, tolerating small OCR differences. */
+	private fun cachedTranslation(sentence: String): String?
+	{
+		cache.get(sentence)?.let { return it }
+		val n = normalize(sentence)
+		for(i in recentSentences.indices.reversed())
+		{
+			val (src, tr) = recentSentences[i]
+			if(similarity(n, src) >= SIMILARITY_SKIP) return tr
+		}
+		return null
+	}
+
+	private val recentSentences = ArrayList<Pair<String, String>>()
+
+	private fun remember(sentence: String, translation: String)
+	{
+		cache.put(sentence, translation)
+		recentSentences.add(normalize(sentence) to translation)
+		if(recentSentences.size > 30) recentSentences.removeAt(0)
+	}
+
+	// Claude mode: only Claude's text is shown. A sentence Claude does not answer in time is translated
+	// on-device instead; after CLAUDE_MAX_FAILURES failures in a row the rest of the session is on-device.
+	private val contextLines = ArrayList<String>()
+	private var claudeFailures = 0
+	@Volatile private var claudeOff = false
+	@Volatile private var lastClaudeMs = -1L
+
+	private val claudeActive get() = claude != null && !claudeOff && claude.disabledReason == null
+
+	private fun claudeFailed()
+	{
+		claudeFailures++
+		val reason = claude?.disabledReason
+		if((reason != null || claudeFailures >= CLAUDE_MAX_FAILURES) && !claudeOff)
+		{
+			claudeOff = true
+			lastError = "claude: ${reason ?: "no answer"}"
+			showText("${reason ?: "Claude לא מגיב"} – עובר לתרגום מקומי")
+		}
+	}
+
+	private fun translateOne(sentence: String, callback: (String?) -> Unit)
+	{
+		val c = claude
+		if(c == null || !claudeActive)
+		{
+			translateLocal(sentence, callback)
+			return
+		}
+		val context = contextLines.takeLast(3)
+		contextLines.add(sentence)
+		if(contextLines.size > 10) contextLines.removeAt(0)
+		var settled = false
+		val started = SystemClock.elapsedRealtime()
+		val timeout = Runnable {
+			if(!settled)
+			{
+				settled = true
+				claudeFailed()
+				translateLocal(sentence, callback)
+			}
+		}
+		workHandler.postDelayed(timeout, CLAUDE_TIMEOUT_MS)
+		c.translate(sentence, context) { he ->
+			workHandler.post {
+				if(settled) return@post // too late: the on-device translation is already used
+				settled = true
+				workHandler.removeCallbacks(timeout)
+				if(he != null)
+				{
+					claudeFailures = 0
+					lastClaudeMs = SystemClock.elapsedRealtime() - started
+					callback(he)
+				}
+				else
+				{
+					claudeFailed()
+					translateLocal(sentence, callback)
+				}
+			}
+		}
+	}
+
+	private fun translateLocal(sentence: String, callback: (String?) -> Unit)
+	{
+		val input = if(slangEnabled) SlangDictionary.normalize(sentence) else sentence
+		translator.translate(input)
+			.addOnSuccessListener(workExecutor) { tr -> callback(SlangDictionary.fixHebrew(tr, slangEnabled)) }
+			.addOnFailureListener(workExecutor) {
+				Log.w(TAG, "Translate failed", it)
+				lastError = "translate: ${it.message}"
+				callback(null)
+			}
+	}
+
+	private fun translateAll(sentences: List<String>, index: Int, done: ArrayList<String>, source: String)
+	{
+		if(index >= sentences.size)
+		{
+			val tr = done.joinToString("\n")
+			lastTranslation = tr.replace('\n', ' ')
+			if(lastSource == source) showText(tr)
+			busy = false
+			return
+		}
+		val sentence = sentences[index]
+		val cached = cachedTranslation(sentence)
+		if(cached != null)
+		{
+			done.add(cached)
+			translateAll(sentences, index + 1, done, source)
+			return
+		}
+		translateOne(sentence) { tr ->
+			if(tr == null)
+			{
+				busy = false
+				return@translateOne
+			}
+			remember(sentence, tr)
+			done.add(tr)
+			translateAll(sentences, index + 1, done, source)
+		}
+	}
+	@Volatile private var shownSince = 0L
+
+	fun showText(text: String?)
+	{
+		shownSince = if(text.isNullOrBlank()) 0L else SystemClock.elapsedRealtime()
+		mainHandler.post { output(if(text.isNullOrBlank()) null else text) }
+	}
+
+	private fun updateDebug()
+	{
+		val sink = debug ?: return
+		val line = "${source.name} frames=${source.frameCount} miss=$missedFrames luma=$lastLuma " +
+			"ocr#=$ocrRuns ${if(claude == null) "" else if(claudeActive) "claude=${lastClaudeMs}ms " else "claude=off "}model=${if(modelReady) "ok" else if(downloading) "dl" else "no"}\n" +
+			"EN: ${lastOcr.take(60)}\nHE: ${lastTranslation.take(60)}" +
+			(if(lastError.isNotEmpty()) "\nERR: ${lastError.take(80)}" else "")
+		mainHandler.post { sink(line) }
+	}
+
+	/** Licence plates and similar HUD codes: short, no real words, letters mixed with digits ("8LOK542", "GTA 6X"). */
+	private fun looksLikePlate(line: String): Boolean
+	{
+		val tokens = line.split(' ').filter { it.isNotEmpty() }
+		if(tokens.size > 3) return false
+		val compact = tokens.joinToString("")
+		if(compact.length > 10) return false
+		val hasDigit = compact.any { it.isDigit() }
+		val hasLetter = compact.any { it.isLetter() }
+		val mixedToken = tokens.any { t -> t.any { it.isDigit() } && t.any { it.isLetter() } }
+		return hasDigit && hasLetter && mixedToken
+	}
+
+	// Lines that stay on screen for a long time are not dialogue (plates, signs, HUD): drop them.
+	private val lineFirstSeen = HashMap<String, Long>()
+	private val lineLastSeen = HashMap<String, Long>()
+
+	private fun isStaleLine(line: String, now: Long): Boolean
+	{
+		val key = normalize(line)
+		if(key.isEmpty()) return false
+		val first = lineFirstSeen.getOrPut(key) { now }
+		lineLastSeen[key] = now
+		return now - first > STALE_LINE_MS
+	}
+
+	private fun forgetUnseenLines(now: Long)
+	{
+		val gone = lineLastSeen.filterValues { now - it > LINE_FORGET_MS }.keys
+		gone.forEach { lineFirstSeen.remove(it); lineLastSeen.remove(it) }
+	}
+
+	private fun looksLikeSubtitle(t: String): Boolean
+	{
+		// Short lines count too ("Yes.", "No!", "Go!"): at least 2 letters, mostly letters.
+		val letters = t.count { it.isLetter() }
+		if(letters < 2) return false
+		if(letters.toFloat() / t.length <= 0.5f) return false
+		if(!t.contains(' ') && letters > 14) return false // one long "word" = OCR noise, not speech
+		return true
+	}
+
+	private fun normalize(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
+
+	private fun similarity(a: String, b: String): Double
+	{
+		if(a.isEmpty() && b.isEmpty()) return 1.0
+		if(a.isEmpty() || b.isEmpty()) return 0.0
+		var prev = IntArray(b.length + 1) { it }
+		var cur = IntArray(b.length + 1)
+		for(i in 1..a.length)
+		{
+			cur[0] = i
+			for(j in 1..b.length)
+			{
+				val cost = if(a[i - 1] == b[j - 1]) 0 else 1
+				cur[j] = min(min(cur[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost)
+			}
+			val t = prev
+			prev = cur
+			cur = t
+		}
+		return 1.0 - prev[b.length].toDouble() / max(a.length, b.length)
+	}
+
+	private fun fingerprint(bmp: Bitmap): IntArray
+	{
+		val fw = 64
+		val fh = 12
+		val out = IntArray(fw * fh)
+		for(y in 0 until fh) for(x in 0 until fw)
+		{
+			val c = bmp.getPixel(x * bmp.width / fw, y * bmp.height / fh)
+			out[y * fw + x] = (Color.red(c) * 299 + Color.green(c) * 587 + Color.blue(c) * 114) / 1000
+		}
+		return out
+	}
+
+	private fun meanDiff(a: IntArray, b: IntArray): Double
+	{
+		var sum = 0L
+		for(i in a.indices) sum += abs(a[i] - b[i])
+		return sum.toDouble() / a.size
+	}
+}

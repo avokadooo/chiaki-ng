@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AT-gaming</string>
+    <string name="tagline">כתוביות בעברית על מסך הטלוויזיה</string>
+
+    <string name="tv_waiting_title">ממתין לטלוויזיה</string>
+    <string name="tv_waiting_desc">פתח בטלוויזיה את AT-gaming Samsung TV. הטלפון והטלוויזיה צריכים להיות באותה רשת Wi-Fi. כתובת הטלפון: %1$s</string>
+    <string name="tv_connected_title">הטלוויזיה מחוברת</string>
+    <string name="tv_connected_desc">%1$s מציגה את הכתוביות</string>
+    <string name="tv_no_wifi">אין חיבור Wi-Fi</string>
+
+    <string name="section_console">התחברות לקונסולה</string>
+    <string name="tile_xbox">Xbox</string>
+    <string name="tile_xbox_desc">Series X|S · שידור מרחוק</string>
+    <string name="tile_ps">PlayStation</string>
+    <string name="tile_ps_desc">בקרוב</string>
+    <string name="ps_soon">חיבור PlayStation יתווסף בגרסה הבאה. בינתיים אפשר להתחיל עם Xbox.</string>
+    <string name="section_more">עוד</string>
+    <string name="tile_help">איך מחברים</string>
+    <string name="tile_help_desc">Xbox והטלוויזיה</string>
+    <string name="tile_settings">הגדרות</string>
+    <string name="tile_settings_desc">תרגום וכתוביות</string>
+    <string name="translation_info_local">תרגום: מקומי (Google, בלי אינטרנט)</string>
+    <string name="translation_info_claude">תרגום: Claude</string>
+    <string name="translation_info_claude_nokey">תרגום: Claude נבחר אבל אין מפתח – משתמש בתרגום מקומי</string>
+
+    <string name="help_title">איך מחברים</string>
+    <string name="help_text">ב-Xbox (פעם אחת):\n1. הגדרות › מכשירים וחיבורים › תכונות מרחוק › להפעיל "הפעלת תכונות מרחוק".\n2. הגדרות › כללי › מצב צריכת חשמל › "שינה" (Sleep).\n3. להיות מחובר ל-Xbox עם אותו חשבון Microsoft.\n\nבטלוויזיה:\n4. לפתוח את AT-gaming Samsung TV ולבחור את כניסת ה-HDMI של ה-Xbox (חיצים ימינה/שמאלה).\n5. בפעם הראשונה הטלפון ישאל אם לאשר את הטלוויזיה – לאשר.\n\nבטלפון:\n6. ללחוץ Xbox ולהתחבר לחשבון Microsoft (פעם אחת, בדף של Microsoft).\n7. לבחור את הקונסולה ו"שחק מרחוק". המשחק ממשיך בטלוויזיה כרגיל, עם השלט/בקר של ה-Xbox.\n8. להשאיר את האפליקציה פתוחה. אפשר להחשיך את המסך בכפתור "מסך כהה".</string>
+
+    <string name="pair_title">טלוויזיה מבקשת להתחבר</string>
+    <string name="pair_message">"%1$s" רוצה להציג את הכתוביות מהטלפון. לאשר? (נשמר לפעם הבאה)</string>
+    <string name="pair_allow">אישור</string>
+    <string name="pair_deny">דחייה</string>
+
+    <string name="tv_status_idle">פתח בטלפון את AT-gaming והתחבר ל-Xbox</string>
+    <string name="tv_status_xbox_login">בטלפון: התחבר ל-Xbox ובחר "שחק מרחוק"</string>
+    <string name="tv_status_running">הכתוביות פעילות</string>
+
+    <string name="xbox_loading">טוען את Xbox…</string>
+    <string name="xbox_waiting_video">התחבר ובחר את הקונסולה › שחק מרחוק</string>
+    <string name="xbox_running">מתרגם · %1$s</string>
+    <string name="xbox_tv_none">אין טלוויזיה</string>
+    <string name="xbox_dim">מסך כהה</string>
+    <string name="xbox_dim_hint">הכתוביות ממשיכות לעבוד. הקש כדי להאיר.</string>
+    <string name="xbox_close">סגירה</string>
+    <string name="xbox_reload">רענון</string>
+    <string name="xbox_net_error">אין חיבור לאינטרנט</string>
+
+    <string name="settings_title">הגדרות</string>
+    <string name="cat_translation">תרגום</string>
+    <string name="pref_engine">מנוע תרגום</string>
+    <string name="pref_claude_key">מפתח Claude API</string>
+    <string name="pref_claude_key_summary">נשמר רק בטלפון הזה</string>
+    <string name="pref_claude_key_set">מוגדר (נשמר רק בטלפון הזה)</string>
+    <string name="pref_slang">מילון סלנג</string>
+    <string name="pref_slang_summary">מתקן ביטויי רחוב לפני התרגום המקומי</string>
+    <string name="cat_tv">כתוביות בטלוויזיה</string>
+    <string name="pref_tv_size">גודל טקסט</string>
+    <string name="pref_tv_bottom">גובה מתחתית המסך</string>
+    <string name="pref_tv_background">רקע כהה מאחורי הטקסט</string>
+    <string name="pref_tv_forget">לשכוח טלוויזיות מאושרות</string>
+    <string name="pref_tv_forget_summary">בפעם הבאה הטלוויזיה תבקש אישור מחדש</string>
+    <string name="pref_tv_forget_done">נמחק</string>
+    <string name="cat_xbox">Xbox</string>
+    <string name="pref_desktop">אתר במצב מחשב</string>
+    <string name="pref_desktop_summary">אם Xbox לא נטען או מבקש אפליקציה – להשאיר מופעל</string>
+    <string name="pref_gamepad">בקר וירטואלי</string>
+    <string name="pref_gamepad_summary">רק אם האתר דורש לחבר בקר לטלפון. לא נלחץ בו דבר</string>
+    <string name="pref_xbox_logout">התנתקות מ-Microsoft</string>
+    <string name="pref_xbox_logout_summary">מוחק את ההתחברות מהטלפון</string>
+    <string name="cat_advanced">מתקדם</string>
+    <string name="pref_debug">שורת אבחון</string>
+</resources>

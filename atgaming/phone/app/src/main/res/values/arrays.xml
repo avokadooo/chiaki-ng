@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="engine_names">
+        <item>מקומי (Google, חינם)</item>
+        <item>Claude (מדויק יותר, דורש מפתח)</item>
+    </string-array>
+    <string-array name="engine_values">
+        <item>local</item>
+        <item>claude</item>
+    </string-array>
+    <string-array name="size_names">
+        <item>קטן</item>
+        <item>בינוני</item>
+        <item>גדול</item>
+        <item>גדול מאוד</item>
+    </string-array>
+    <string-array name="size_values">
+        <item>38</item>
+        <item>48</item>
+        <item>60</item>
+        <item>74</item>
+    </string-array>
+    <string-array name="bottom_names">
+        <item>נמוך (8%)</item>
+        <item>מעל כתוביות המשחק (26%)</item>
+        <item>גבוה (36%)</item>
+    </string-array>
+    <string-array name="bottom_values">
+        <item>8</item>
+        <item>26</item>
+        <item>36</item>
+    </string-array>
+</resources>

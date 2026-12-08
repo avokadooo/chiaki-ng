@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AT-gaming Samsung TV</title>
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Samsung TV product API (network address, screen saver). Missing outside the TV: the app copes. -->
+    <script src="$WEBAPIS/webapis/webapis.js"></script>
+</head>
+<body>
+    <!-- the HDMI picture is drawn by the TV behind this transparent page -->
+    <div id="subtitle" class="subtitle hidden"></div>
+
+    <div id="pill" class="pill hidden">
+        <span class="pill-logo">AT</span>
+        <span id="pillDot" class="dot"></span>
+        <span id="pillText"></span>
+    </div>
+
+    <div id="card" class="card">
+        <div class="card-head">
+            <div class="logo">AT</div>
+            <div>
+                <div class="title">AT-gaming <span class="title-tv">Samsung TV</span></div>
+                <div class="tagline">כתוביות בעברית על המשחק</div>
+            </div>
+        </div>
+        <div class="rows">
+            <div class="row"><span id="phoneDot" class="dot"></span><span class="row-label">טלפון</span><span id="phoneText" class="row-value">מחפש…</span></div>
+            <div class="row"><span id="hdmiDot" class="dot"></span><span class="row-label">מסך</span><span id="hdmiText" class="row-value">…</span></div>
+        </div>
+        <div id="hint" class="hint"></div>
+        <div class="keys">
+            <span><b dir="ltr">◀ ▶</b> כניסת HDMI</span>
+            <span><b dir="ltr">▲ ▼</b> גודל כתוביות</span>
+            <span><b>OK</b> הצג / הסתר חלון</span>
+            <span><b>חזור</b> יציאה</span>
+        </div>
+    </div>
+
+    <script src="js/main.js"></script>
+</body>
+</html>

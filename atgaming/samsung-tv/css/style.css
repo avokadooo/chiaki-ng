@@ -1,0 +1,138 @@
+/* AT-gaming look: dark surfaces, purple -> cyan gradient */
+html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent; /* the HDMI picture shows through */
+    font-family: "SamsungOneHebrew", "Samsung Sans", "Arial Hebrew", Arial, sans-serif;
+    color: #fff;
+}
+body.no-tv {
+    /* outside a Samsung TV (testing in a browser): a stand-in for the game picture */
+    background: linear-gradient(135deg, #2b3a4a 0%, #4a5a3a 60%, #1f2a33 100%);
+}
+
+.hidden { display: none !important; }
+
+.dot {
+    display: inline-block;
+    width: 1.1vh;
+    height: 1.1vh;
+    border-radius: 50%;
+    background: #9AA3B8;
+    flex: none;
+}
+.dot.ok { background: #2EE59D; box-shadow: 0 0 1vh #2EE59D; }
+.dot.wait { background: #FFB020; }
+.dot.bad { background: #FF5470; }
+
+/* ---- subtitle ---- */
+.subtitle {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 82%;
+    text-align: center;
+    white-space: pre-line;
+    direction: rtl;
+    unicode-bidi: plaintext;
+    font-weight: 700;
+    line-height: 1.3;
+    padding: 0.25em 0.7em;
+    border-radius: 0.35em;
+    text-shadow: 0 0 0.12em #000, 0 0 0.12em #000, 0.06em 0.06em 0.1em #000;
+}
+.subtitle.boxed {
+    background: rgba(11, 13, 20, 0.78);
+    text-shadow: none;
+}
+
+/* ---- setup card ---- */
+.card {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 52vw;
+    padding: 4vh 3.4vw;
+    border-radius: 2.6vh;
+    background: linear-gradient(#11131d, #11131d) padding-box,
+                linear-gradient(90deg, #7C4DFF, #00E5FF) border-box;
+    border: 0.35vh solid transparent;
+    box-shadow: 0 2vh 8vh rgba(0, 0, 0, 0.6);
+    transition: opacity 0.4s;
+}
+.card-head { display: flex; align-items: center; }
+.logo {
+    width: 9vh;
+    height: 9vh;
+    border-radius: 2.2vh;
+    background: linear-gradient(135deg, #7C4DFF, #00E5FF);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 4vh;
+    font-weight: 800;
+    margin-left: 2.4vh;
+    direction: ltr;
+}
+.title { font-size: 4.2vh; font-weight: 800; direction: ltr; text-align: right; }
+.title-tv { color: #00E5FF; font-weight: 600; }
+.tagline { font-size: 2.3vh; color: #9AA3B8; margin-top: 0.6vh; }
+.rows { margin-top: 3.6vh; }
+.row {
+    display: flex;
+    align-items: center;
+    background: #161A26;
+    border: 1px solid #262C40;
+    border-radius: 1.6vh;
+    padding: 1.8vh 2.2vh;
+    margin-bottom: 1.4vh;
+    font-size: 2.6vh;
+}
+.row-label { color: #9AA3B8; margin: 0 1.6vh; width: 7vh; }
+.row-value { font-weight: 600; }
+.hint {
+    margin-top: 2vh;
+    font-size: 2.3vh;
+    color: #FFB020;
+    min-height: 3vh;
+    line-height: 1.4;
+}
+.keys {
+    margin-top: 2.6vh;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1vh 3vh;
+    font-size: 2vh;
+    color: #9AA3B8;
+}
+.keys b { color: #00E5FF; font-weight: 700; margin-left: 0.6vh; }
+
+/* ---- small status pill (top corner) ---- */
+.pill {
+    position: absolute;
+    top: 3vh;
+    right: 3vh;
+    display: flex;
+    align-items: center;
+    gap: 1.2vh;
+    padding: 1vh 2vh 1vh 1.2vh;
+    border-radius: 99vh;
+    background: rgba(17, 19, 29, 0.88);
+    border: 1px solid #262C40;
+    font-size: 2.2vh;
+}
+.pill-logo {
+    width: 3.6vh;
+    height: 3.6vh;
+    border-radius: 1vh;
+    background: linear-gradient(135deg, #7C4DFF, #00E5FF);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5vh;
+    font-weight: 800;
+    direction: ltr;
+}
