@@ -21,9 +21,9 @@ that removes the console pairing and the translation model (both come back after
 
 ## AT-gaming for Samsung TV (new, separate system: Xbox first)
 
-Separate from the app above (different package, installs side by side). Code: branch `at-gaming-phone`, folder `atgaming/` (commit cd4e2878).
+Separate from the app above (different package, installs side by side). Code: branch `at-gaming-phone`, folder `atgaming/` (commit 13e0307a).
 
 | File | What | Download |
 | --- | --- | --- |
-| Phone app | AT-gaming phone: Xbox Cloud/Remote Play in the app, OCR + translation, sends subtitles to the TV over Wi-Fi | https://github.com/avokadooo/chiaki-ng/raw/apk/at-gaming-phone.apk |
-| TV app | AT-gaming Samsung TV (Tizen): HDMI picture + subtitles. Install from a Windows PC, see README.md inside the zip | https://github.com/avokadooo/chiaki-ng/raw/apk/at-gaming-samsung-tv.zip |
+| Phone app | AT-gaming phone: setup wizard, installs the TV app on Samsung from the phone (no PC), Xbox Remote Play, OCR + translation, subtitles to the TV over Wi-Fi | https://github.com/avokadooo/chiaki-ng/raw/apk/at-gaming-phone.apk |
+| TV app | AT-gaming Samsung TV (Tizen): HDMI picture + subtitles. Normally installed from the phone app; this zip is only for installing from a Windows PC | https://github.com/avokadooo/chiaki-ng/raw/apk/at-gaming-samsung-tv.zip |
