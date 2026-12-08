@@ -57,6 +57,99 @@
                 </LinearLayout>
             </LinearLayout>
 
+
+            <!-- status chips -->
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <LinearLayout style="@style/AtStatusChip">
+                        <View android:id="@+id/chipConsoleDot" style="@style/AtStatusDot" />
+                        <TextView style="@style/AtStatusText" android:text="@string/home_chip_console" />
+                    </LinearLayout>
+
+                    <LinearLayout android:id="@+id/chipTv" style="@style/AtStatusChip">
+                        <View android:id="@+id/chipTvDot" style="@style/AtStatusDot" />
+                        <TextView android:id="@+id/chipTvText" style="@style/AtStatusText" />
+                    </LinearLayout>
+
+                    <LinearLayout android:id="@+id/chipTranslate" style="@style/AtStatusChip">
+                        <View android:id="@+id/chipTranslateDot" style="@style/AtStatusDot" />
+                        <TextView android:id="@+id/chipTranslateText" style="@style/AtStatusText" />
+                    </LinearLayout>
+                </LinearLayout>
+            </HorizontalScrollView>
+
+            <!-- big play card -->
+            <LinearLayout
+                android:id="@+id/playCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/at_bg_play"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="20dp"
+                android:stateListAnimator="@animator/at_focus_scale">
+
+                <FrameLayout
+                    android:layout_width="58dp"
+                    android:layout_height="58dp"
+                    android:background="@drawable/at_bg_status_chip">
+                    <ImageView
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_gamepad" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:shadowColor="#66000000"
+                        android:shadowDy="1"
+                        android:shadowRadius="4"
+                        android:text="@string/home_play_title"
+                        android:textColor="#FFFFFF"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:shadowColor="#66000000"
+                        android:shadowDy="1"
+                        android:shadowRadius="3"
+                        android:text="@string/home_play_desc"
+                        android:textColor="#F2FFFFFF"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="←"
+                    android:textColor="#FFFFFF"
+                    android:textSize="34sp" />
+            </LinearLayout>
+
             <!-- TV status card -->
             <LinearLayout
                 android:id="@+id/tvCard"
@@ -117,7 +210,7 @@
 
             <TextView
                 style="@style/AtSectionTitle"
-                android:text="@string/section_console" />
+                android:text="@string/section_more" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -125,22 +218,22 @@
                 android:orientation="horizontal">
 
                 <LinearLayout
-                    android:id="@+id/tileXbox"
+                    android:id="@+id/tileInstall"
                     style="@style/AtTile">
 
                     <FrameLayout style="@style/AtTileIconFrame">
                         <ImageView
                             style="@style/AtTileIcon"
-                            android:src="@drawable/ic_gamepad" />
+                            android:src="@drawable/ic_at_tv" />
                     </FrameLayout>
 
                     <TextView
                         style="@style/AtTileTitle"
-                        android:text="@string/tile_xbox" />
+                        android:text="@string/tile_install" />
 
                     <TextView
                         style="@style/AtTileText"
-                        android:text="@string/tile_xbox_desc" />
+                        android:text="@string/tile_install_desc" />
                 </LinearLayout>
 
                 <Space
@@ -168,9 +261,10 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <TextView
-                style="@style/AtSectionTitle"
-                android:text="@string/section_more" />
+            <Space
+                android:layout_width="1dp"
+                android:layout_height="12dp" />
+
 
             <LinearLayout
                 android:layout_width="match_parent"

@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- wizard -->
+    <string name="setup_step">שלב %1$d מתוך %2$d</string>
+    <string name="setup_next">המשך</string>
+    <string name="setup_back">→ חזרה</string>
+    <string name="setup_soon">בקרוב</string>
+
+    <string name="setup_console_title">איזו קונסולה יש לך?</string>
+    <string name="setup_console_desc">הטלפון מתחבר לקונסולה, קורא את הטקסט במשחק ומתרגם אותו לעברית.</string>
+    <string name="setup_console_xbox_desc">שידור מרחוק · Series X|S</string>
+    <string name="setup_console_ps_desc">בגרסה הבאה · PS5 / PS4</string>
+
+    <string name="setup_tv_title">איזו טלוויזיה יש לך?</string>
+    <string name="setup_tv_desc">הכתוביות מופיעות על מסך הטלוויזיה, מעל המשחק.</string>
+    <string name="setup_tv_samsung">Samsung</string>
+    <string name="setup_tv_samsung_desc">טלוויזיה חכמה מ-2017 ומעלה</string>
+    <string name="setup_tv_lg">LG</string>
+    <string name="setup_tv_lg_desc">webOS · בגרסה הבאה</string>
+
+    <string name="setup_install_title">התקנה על הטלוויזיה</string>
+    <string name="setup_install_desc">הטלפון מתקין את AT-gaming Samsung TV ישירות על הטלוויזיה. בלי מחשב.</string>
+    <string name="setup_install_skip">כבר מותקן בטלוויזיה – לדלג</string>
+
+    <string name="setup_find_title">בחירת הטלוויזיה</string>
+    <string name="setup_find_searching">מחפש טלוויזיות ברשת…</string>
+    <string name="setup_find_none">לא נמצאה טלוויזיה. בדוק שהטלוויזיה דולקת ושהטלפון והטלוויזיה באותה רשת Wi-Fi.</string>
+    <string name="setup_find_found">נמצאו טלוויזיות – בחר את שלך:</string>
+    <string name="setup_find_again">חיפוש מחדש</string>
+    <string name="setup_find_manual">הקלדת כתובת IP של הטלוויזיה</string>
+    <string name="setup_find_manual_hint">לדוגמה 192.168.1.20</string>
+    <string name="setup_find_manual_help">בטלוויזיה: הגדרות › כללי › רשת › מצב רשת › הגדרות IP</string>
+    <string name="setup_find_bad_ip">אין טלוויזיית סמסונג בכתובת הזו</string>
+    <string name="setup_no_wifi">הטלפון לא מחובר ל-Wi-Fi. חבר אותו לאותה רשת של הטלוויזיה.</string>
+    <string name="setup_phone_ip">כתובת הטלפון: %1$s</string>
+    <string name="setup_tv_item">%1$s · %2$s</string>
+
+    <string name="setup_dev_title">להפעיל מצב מפתח בטלוויזיה</string>
+    <string name="setup_dev_desc">פעם אחת בלבד. זה מה שמאפשר לטלפון להתקין את האפליקציה.</string>
+    <string name="setup_dev_steps"><![CDATA[1. בטלוויזיה פתח את <b>אפליקציות</b> (Apps).\n2. הקש בשלט <b>&#x202A;1 2 3 4 5&#x202C;</b>. בשלט בלי ספרות: לחצן <b>123</b> מציג ספרות על המסך.\n3. העבר את <b>Developer mode</b> ל-<b>On</b>.\n4. בשדה <b>Host PC IP</b> כתוב: <b>%1$s</b> ולחץ OK.\n5. כבה את הטלוויזיה והדלק מחדש: החזק את כפתור ההפעלה בשלט עד שמופיע הלוגו של סמסונג.]]></string>
+    <string name="setup_dev_check">בדיקה</string>
+    <string name="setup_dev_anyway">להמשיך בכל זאת</string>
+    <string name="setup_dev_off">מצב מפתח עדיין כבוי בטלוויזיה.</string>
+    <string name="setup_dev_wrong_ip">מצב מפתח פועל, אבל הכתובת בטלוויזיה היא %1$s. צריך %2$s.</string>
+    <string name="setup_dev_ok">מצב מפתח פועל ✓</string>
+    <string name="setup_dev_restart">ההגדרה נכונה. אם עוד לא הפעלת מחדש את הטלוויזיה – עשה זאת עכשיו.</string>
+    <string name="setup_dev_not_found">הטלוויזיה לא עונה. בדוק שהיא דולקת.</string>
+    <string name="setup_dev_ip_changes">הכתובת של הטלפון עלולה להשתנות עם הזמן. אם ההתקנה תיכשל בעתיד – עדכן אותה בטלוויזיה.</string>
+
+    <string name="setup_login_title">התחברות לחשבון Samsung</string>
+    <string name="setup_login_desc">סמסונג מתקינה רק אפליקציות חתומות. כדי לחתום, הטלפון צריך תעודת מפתח מסמסונג – בחינם, פעם אחת.\n\nההתחברות נעשית בדף של סמסונג עצמה. הסיסמה לא עוברת דרך האפליקציה.\n\nאין חשבון? אפשר ליצור בחינם באותו דף. התחברות עם Google לא עובדת כאן – השתמש באימייל וסיסמה.</string>
+    <string name="setup_login_button">התחברות ל-Samsung</string>
+    <string name="setup_login_bar">התחברות לחשבון Samsung · הדף של סמסונג</string>
+    <string name="setup_login_page_ok">התחברת ✓ חוזר לאפליקציה…</string>
+    <string name="setup_login_page_wait">ממתין להתחברות…</string>
+    <string name="setup_login_cancelled">ההתחברות בוטלה</string>
+
+    <string name="setup_progress_title">מתקין…</string>
+    <string name="setup_progress_keep">השאר את המסך פתוח. זה לוקח פחות מדקה.</string>
+    <string name="setup_s_duid">מתחבר לטלוויזיה</string>
+    <string name="setup_s_cert_create">יוצר תעודה בסמסונג</string>
+    <string name="setup_s_cert">בודק את התעודה</string>
+    <string name="setup_s_sign">חותם על האפליקציה</string>
+    <string name="setup_s_send">שולח לטלוויזיה</string>
+    <string name="setup_s_install">מתקין</string>
+    <string name="setup_s_open">פותח בטלוויזיה</string>
+
+    <string name="setup_installed_title">הותקן בטלוויזיה</string>
+    <string name="setup_installed_desc">AT-gaming Samsung TV נפתח עכשיו בטלוויזיה. בפעמים הבאות הוא נמצא ברשימת האפליקציות.\n\nכדאי לכבות את מצב המפתח? לא חובה. אפשר להשאיר – צריך אותו רק לעדכונים.</string>
+
+    <string name="setup_error_title">ההתקנה לא הצליחה</string>
+    <string name="setup_retry">ניסיון חוזר</string>
+    <string name="setup_new_cert">יצירת תעודה מחדש</string>
+    <string name="setup_err_connection">הטלוויזיה לא מאפשרת חיבור. בדוק שמצב המפתח פועל, שב-Host PC IP כתוב %1$s, ושהטלוויזיה הופעלה מחדש אחרי השינוי.</string>
+    <string name="setup_err_duid">הטלוויזיה לא מסרה את המזהה שלה. הפעל אותה מחדש ונסה שוב.</string>
+    <string name="setup_err_rejected">הטלוויזיה דחתה את התעודה. לחץ "יצירת תעודה מחדש" והתחבר שוב.</string>
+    <string name="setup_err_not_yet">התעודה נוצרה ממש עכשיו והשעון של הטלוויזיה עוד לא שם. חכה כמה דקות ונסה שוב, או כוון את השעה בטלוויזיה.</string>
+    <string name="setup_err_old_tv">הטלוויזיה הזו לא תומכת בהתקנה של האפליקציה.</string>
+    <string name="setup_err_cert">שרת התעודות של סמסונג סירב (%1$d). התחבר שוב ונסה.</string>
+    <string name="setup_err_network">אין חיבור לאינטרנט או לשרת של סמסונג. בדוק את החיבור ונסה שוב.</string>
+    <string name="setup_intro_install">התקנה ופתיחה בטלוויזיה (פחות מדקה)</string>
+    <string name="setup_err_other">שגיאה: %1$s</string>
+
+    <string name="setup_connect_title">חיבור הטלוויזיה</string>
+    <string name="setup_connect_desc"><![CDATA[פתח בטלוויזיה את <b>AT-gaming Samsung TV</b> (אם הוא לא פתוח כבר). הטלפון והטלוויזיה צריכים להיות באותה רשת Wi-Fi.]]></string>
+    <string name="setup_connect_wait">ממתין לטלוויזיה…</string>
+    <string name="setup_connect_ok">✓ הטלוויזיה מחוברת: %1$s</string>
+    <string name="setup_connect_sent">שלחנו כתובית בדיקה. רואה אותה בטלוויזיה?</string>
+    <string name="setup_connect_test">בדיקה: הכתוביות עובדות! 🎮</string>
+    <string name="setup_connect_yes">רואה – סיימנו</string>
+    <string name="setup_connect_resend">לשלוח שוב</string>
+    <string name="setup_connect_later">אחר כך</string>
+
+    <string name="setup_done_title">הכל מוכן!</string>
+    <string name="setup_done_desc">בכל פעם שרוצים לשחק:\n1. לפתוח בטלוויזיה את AT-gaming Samsung TV.\n2. בטלפון ללחוץ Xbox ולבחור "שחק מרחוק".\n3. לשחק – התרגום מופיע בטלוויזיה.</string>
+    <string name="setup_done_button">למסך הבית</string>
+
+    <!-- home -->
+    <string name="home_chip_console">Xbox</string>
+    <string name="home_chip_tv_on">טלוויזיה מחוברת</string>
+    <string name="home_chip_tv_off">טלוויזיה לא מחוברת</string>
+    <string name="home_chip_local">תרגום מקומי</string>
+    <string name="home_chip_claude">תרגום Claude</string>
+    <string name="home_play_title">התחבר ל-Xbox</string>
+    <string name="home_play_desc">תרגום לעברית בזמן אמת</string>
+    <string name="tile_install">התקנה בטלוויזיה</string>
+    <string name="tile_install_desc">Samsung · מהטלפון</string>
+    <string name="tile_setup">אשף הגדרה</string>
+    <string name="tile_setup_desc">לעבור שוב על השלבים</string>
+</resources>

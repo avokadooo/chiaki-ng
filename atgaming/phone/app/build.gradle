@@ -4,6 +4,7 @@ plugins {
 }
 
 android {
+	buildFeatures { buildConfig true }
     namespace 'com.atgaming.phone'
     compileSdk 35
 
@@ -31,6 +32,7 @@ android {
     kotlinOptions {
         jvmTarget = '17'
     }
+    sourceSets { main { assets.srcDirs += ["$buildDir/generated/tvapp"] } }
     packagingOptions {
         resources {
             excludes += ['META-INF/*.kotlin_module', 'META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*']
@@ -46,4 +48,12 @@ dependencies {
     implementation 'com.google.mlkit:text-recognition:16.0.1'
     implementation 'com.google.mlkit:translate:17.0.3'
     implementation 'com.anthropic:anthropic-java:3.8.0'
+    testImplementation 'junit:junit:4.13.2'
 }
+
+// The Samsung TV app ships inside the APK; the phone signs and installs it on the TV.
+def bundleTvApp = tasks.register('bundleTvApp', Sync) {
+    from('../../samsung-tv') { exclude 'install-tv.bat', '.project', '.tproject' }
+    into "$buildDir/generated/tvapp/tvapp"
+}
+tasks.named('preBuild') { dependsOn bundleTvApp }

@@ -107,7 +107,11 @@ class XboxActivity : AppCompatActivity()
 		findViewById<View>(R.id.closeButton).setOnClickListener { finish() }
 
 		setupWebView()
-		if(savedInstanceState == null) webView.loadUrl(START_URL)
+		if(savedInstanceState == null) {
+			// Debug builds only: open a test page instead of xbox.com (used for automated tests)
+			val testUrl = if(BuildConfig.DEBUG) intent.getStringExtra("test_url") else null
+			webView.loadUrl(testUrl ?: START_URL)
+		}
 		else webView.restoreState(savedInstanceState)
 
 		val src = WebViewFrameSource(webView)
