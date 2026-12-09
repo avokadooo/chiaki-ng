@@ -21,7 +21,7 @@ that removes the console pairing and the translation model (both come back after
 
 ## AT-gaming (new, separate system: Xbox + PlayStation, Samsung + Android TV)
 
-Separate from the app above (different package, installs side by side). Code: branch `at-gaming-phone`, folder `atgaming/` (commit 06d643d3).
+Separate from the app above (different package, installs side by side). Code: branch `at-gaming-phone`, folder `atgaming/` (commit b08637d0).
 
 | File | What | Download |
 | --- | --- | --- |
