@@ -44,15 +44,11 @@
         android:paddingBottom="5dp"
         android:visibility="gone">
 
-        <TextView
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:background="@drawable/at_logo"
-            android:gravity="center"
-            android:text="AT"
-            android:textColor="#FFFFFF"
-            android:textSize="9sp"
-            android:textStyle="bold" />
+        <ImageView
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_logo" />
 
         <View
             android:id="@+id/pillDot"
@@ -86,15 +82,11 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
+            <ImageView
                 android:layout_width="52dp"
                 android:layout_height="52dp"
-                android:background="@drawable/at_logo"
-                android:gravity="center"
-                android:text="AT"
-                android:textColor="#FFFFFF"
-                android:textSize="20sp"
-                android:textStyle="bold" />
+                android:contentDescription="@null"
+                android:src="@drawable/ic_logo" />
 
             <LinearLayout
                 android:layout_width="wrap_content"

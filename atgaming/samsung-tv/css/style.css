@@ -68,8 +68,7 @@ body.no-tv {
     width: 9vh;
     height: 9vh;
     border-radius: 2.2vh;
-    background: linear-gradient(135deg, #7C4DFF, #00E5FF);
-    display: flex;
+    display: block;
     align-items: center;
     justify-content: center;
     font-size: 4vh;
@@ -128,8 +127,7 @@ body.no-tv {
     width: 3.6vh;
     height: 3.6vh;
     border-radius: 1vh;
-    background: linear-gradient(135deg, #7C4DFF, #00E5FF);
-    display: flex;
+    display: block;
     align-items: center;
     justify-content: center;
     font-size: 1.5vh;
