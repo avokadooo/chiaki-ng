@@ -1,10 +1,12 @@
 plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.parcelize'
 }
 
 android {
-	buildFeatures { buildConfig true }
+	buildFeatures { buildConfig true; prefab true }
+    ndkVersion '28.2.13676358'
     namespace 'com.atgaming.phone'
     compileSdk 35
 
@@ -16,6 +18,22 @@ android {
         versionCode 1
         versionName '1.0'
         // phones only (arm); `-Pabis=x86` builds for the emulator
+        // PlayStation Remote Play: the chiaki library (C) from the root of this repository
+        externalNativeBuild {
+            cmake {
+                arguments '-DCHIAKI_ENABLE_TESTS=OFF', '-DCHIAKI_ENABLE_CLI=OFF', '-DCHIAKI_ENABLE_GUI=OFF',
+                        '-DCHIAKI_ENABLE_SETSU=OFF', '-DCHIAKI_ENABLE_ANDROID=ON', '-DCHIAKI_ENABLE_FFMPEG_DECODER=OFF',
+                        '-DCHIAKI_ENABLE_PI_DECODER=OFF', '-DCHIAKI_LIB_ENABLE_OPUS=OFF',
+                        '-DCHIAKI_LIB_OPENSSL_EXTERNAL_PROJECT=ON', '-DCHIAKI_LIB_JSONC_EXTERNAL_PROJECT=ON',
+                        '-DCHIAKI_LIB_MINIUPNPC_EXTERNAL_PROJECT=ON', '-DCHIAKI_ENABLE_STEAM_SHORTCUT=OFF',
+                        '-DCHIAKI_ENABLE_STEAMDECK_NATIVE=OFF', '-DANDROID_STL=c++_shared',
+                        '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON',
+                        '-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384'
+                // offline / blocked downloads: -PchiakiDeps=<dir with json-c and miniupnp checkouts>
+                def deps = project.findProperty('chiakiDeps')
+                if(deps) arguments "-DFETCHCONTENT_SOURCE_DIR_JSON-C=${deps}/json-c", "-DFETCHCONTENT_SOURCE_DIR_MINIUPNPC=${deps}/miniupnp"
+            }
+        }
         ndk { abiFilters.addAll((project.findProperty('abis') ?: 'armeabi-v7a,arm64-v8a').toString().split(',')) }
     }
 
@@ -31,6 +49,12 @@ android {
     }
     kotlinOptions {
         jvmTarget = '17'
+    }
+    externalNativeBuild {
+        cmake {
+            version '3.22.1'
+            path '../../../CMakeLists.txt'
+        }
     }
     sourceSets { main { assets.srcDirs += ["$buildDir/generated/tvapp"] } }
     packagingOptions {
@@ -48,6 +72,7 @@ dependencies {
     implementation 'com.google.mlkit:text-recognition:16.0.1'
     implementation 'com.google.mlkit:translate:17.0.3'
     implementation 'com.anthropic:anthropic-java:3.8.0'
+    implementation 'com.google.oboe:oboe:1.10.0'
     testImplementation 'junit:junit:4.13.2'
 }
 
@@ -56,4 +81,16 @@ def bundleTvApp = tasks.register('bundleTvApp', Sync) {
     from('../../samsung-tv') { exclude 'install-tv.bat', '.project', '.tproject' }
     into "$buildDir/generated/tvapp/tvapp"
 }
-tasks.named('preBuild') { dependsOn bundleTvApp }
+// The Android TV app ships inside the APK too: the TV downloads it from the phone (http://<phone>:47820/tv).
+def buildAndroidTvApp = tasks.register('buildAndroidTvApp', Exec) {
+    workingDir '../../android-tv'
+    commandLine './gradlew', '-q', 'assembleRelease'
+    inputs.dir('../../android-tv/app/src')
+    outputs.file('../../android-tv/app/build/outputs/apk/release/app-release.apk')
+}
+def bundleAndroidTvApp = tasks.register('bundleAndroidTvApp', Sync) {
+    dependsOn buildAndroidTvApp
+    from('../../android-tv/app/build/outputs/apk/release') { include 'app-release.apk'; rename { 'AT-gaming-TV.apk' } }
+    into "$buildDir/generated/tvapp/androidtv"
+}
+tasks.named('preBuild') { dependsOn bundleTvApp, bundleAndroidTvApp }

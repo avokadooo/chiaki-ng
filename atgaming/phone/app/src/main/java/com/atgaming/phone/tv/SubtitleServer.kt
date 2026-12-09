@@ -16,6 +16,7 @@ import java.util.concurrent.Executors
  * Tiny HTTP server the TV app talks to on the home Wi-Fi.
  *  GET /hello?id=&name=   -> {"app":"at-gaming","status":"approved|pending|denied","phone":"..."}
  *  GET /sub?id=&since=N   -> long poll: answers as soon as the subtitle changes (or after 15 s)
+ *  GET /tv               -> the Android TV app (APK), so the TV can download it by typing a short address
  * The TV finds the phone by trying this port on every address of its own network.
  */
 class SubtitleServer(private val prefs: Prefs)
@@ -37,6 +38,9 @@ class SubtitleServer(private val prefs: Prefs)
 		}
 		catch(e: Exception) { null }
 	}
+
+	/** Opens the bundled Android TV app, or null when this build has none. */
+	@Volatile var tvApk: (() -> java.io.InputStream?)? = null
 
 	@Volatile private var socket: ServerSocket? = null
 	private val pool = Executors.newCachedThreadPool { r -> Thread(r, "tv-http").apply { isDaemon = true } }
@@ -90,6 +94,7 @@ class SubtitleServer(private val prefs: Prefs)
 				{
 					"/hello" -> hello(sock, query)
 					"/sub" -> sub(sock, query)
+					"/tv", "/tv.apk", "/tv/" -> sendApk(sock)
 					else -> respond(sock, 404, JSONObject().put("error", "not_found"))
 				}
 			}
@@ -131,6 +136,26 @@ class SubtitleServer(private val prefs: Prefs)
 			.put("size", prefs.tvTextSize)
 			.put("bottom", prefs.tvBottom)
 			.put("background", prefs.tvBackground))
+	}
+
+	private fun sendApk(sock: Socket)
+	{
+		val input = try { tvApk?.invoke() } catch(_: Exception) { null }
+		if(input == null) { respond(sock, 404, JSONObject().put("error", "no_tv_app")); return }
+		input.use { src ->
+			val bytes = src.readBytes()
+			sock.soTimeout = 0
+			val head = "HTTP/1.1 200 OK\r\n" +
+				"Content-Type: application/vnd.android.package-archive\r\n" +
+				"Content-Disposition: attachment; filename=\"AT-gaming-TV.apk\"\r\n" +
+				"Content-Length: ${bytes.size}\r\n" +
+				"Cache-Control: no-store\r\n" +
+				"Connection: close\r\n\r\n"
+			val out = sock.getOutputStream()
+			out.write(head.toByteArray(Charsets.US_ASCII))
+			out.write(bytes)
+			out.flush()
+		}
 	}
 
 	private fun respond(sock: Socket, code: Int, body: JSONObject?)

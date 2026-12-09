@@ -2,6 +2,8 @@ package com.atgaming.phone
 
 import android.content.Context
 import android.content.Intent
+import androidx.preference.PreferenceManager
+import com.atgaming.phone.ps.PlayStationActivity
 import android.content.res.ColorStateList
 import android.os.Bundle
 import android.os.Handler
@@ -37,13 +39,17 @@ class MainActivity : AppCompatActivity()
 		}
 		if(savedInstanceState == null && !SetupActivity.isDone(this) && intent.getStringExtra("test_url") == null)
 			startActivity(Intent(this, SetupActivity::class.java))
-		findViewById<View>(R.id.playCard).setOnClickListener { startActivity(Intent(this, XboxActivity::class.java)) }
+		findViewById<View>(R.id.playCard).setOnClickListener {
+			startActivity(Intent(this, if(SetupActivity.isPlayStation(this)) PlayStationActivity::class.java else XboxActivity::class.java))
+		}
 		findViewById<View>(R.id.tileInstall).setOnClickListener {
 			startActivity(Intent(this, SetupActivity::class.java).putExtra(SetupActivity.EXTRA_TV_ONLY, true))
 		}
+		// the console tile shows the other console: tapping it switches the big card to that console and opens it
 		findViewById<View>(R.id.tilePs).setOnClickListener {
-			MaterialAlertDialogBuilder(this).setTitle(R.string.tile_ps).setMessage(R.string.ps_soon)
-				.setPositiveButton(R.string.pair_allow, null).showRtl()
+			val ps = !SetupActivity.isPlayStation(this)
+			PreferenceManager.getDefaultSharedPreferences(this).edit().putString(SetupActivity.KEY_CONSOLE, if(ps) "ps" else "xbox").apply()
+			startActivity(Intent(this, if(ps) PlayStationActivity::class.java else XboxActivity::class.java))
 		}
 		findViewById<View>(R.id.tileHelp).setOnClickListener {
 			MaterialAlertDialogBuilder(this).setTitle(R.string.help_title).setMessage(R.string.help_text)
@@ -63,6 +69,11 @@ class MainActivity : AppCompatActivity()
 		pairing.resume()
 		SubtitleHub.addListener(hubListener)
 		handler.post(refresh)
+		val ps = SetupActivity.isPlayStation(this)
+		findViewById<TextView>(R.id.playTitle).setText(if(ps) R.string.home_play_title_ps else R.string.home_play_title)
+		findViewById<TextView>(R.id.chipConsoleText).setText(if(ps) R.string.tile_ps else R.string.home_chip_console)
+		findViewById<TextView>(R.id.tileConsoleTitle).setText(if(ps) R.string.tile_xbox else R.string.tile_ps)
+		findViewById<TextView>(R.id.tileConsoleDesc).setText(if(ps) R.string.tile_xbox_desc else R.string.tile_ps_desc)
 		val prefs = Prefs(this)
 		val info = when
 		{

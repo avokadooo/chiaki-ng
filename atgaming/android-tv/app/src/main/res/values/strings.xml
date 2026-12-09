@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AT-gaming TV</string>
+    <string name="tagline">כתוביות בעברית על המשחק</string>
+    <string name="row_phone">טלפון</string>
+    <string name="row_screen">מסך</string>
+
+    <string name="phone_searching">מחפש את הטלפון ברשת…</string>
+    <string name="phone_searching_hint">פתח בטלפון את AT-gaming. הטלפון והטלוויזיה צריכים להיות באותה רשת Wi-Fi.</string>
+    <string name="phone_not_found">הטלפון לא נמצא</string>
+    <string name="phone_not_found_hint">פתח בטלפון את AT-gaming (באותה רשת Wi-Fi). מנסה שוב…</string>
+    <string name="phone_default_name">הטלפון</string>
+    <string name="phone_approve">ממתין לאישור בטלפון</string>
+    <string name="phone_approve_hint">בטלפון הופיעה שאלה "טלוויזיה מבקשת להתחבר" – לחץ אישור (פעם אחת בלבד).</string>
+    <string name="phone_denied">%1$s דחה את הטלוויזיה</string>
+    <string name="phone_denied_hint">בטלפון: הגדרות › לשכוח טלוויזיות מאושרות, ואז לפתוח שוב את האפליקציה כאן.</string>
+    <string name="phone_connected">מחובר ל-%1$s</string>
+    <string name="phone_lost">החיבור לטלפון נותק</string>
+    <string name="phone_lost_hint">מתחבר מחדש…</string>
+
+    <string name="hdmi_label">HDMI %1$d</string>
+    <string name="hdmi_loading">%1$s…</string>
+    <string name="hdmi_no_signal">%1$s – אין אות</string>
+    <string name="hdmi_blocked">%1$s – הטלוויזיה לא מאפשרת להציג כאן</string>
+    <string name="hdmi_none">אין כניסת HDMI במכשיר הזה</string>
+    <string name="hdmi_none_hint">זה כנראה סטרימר (Chromecast / Mi Box) ולא טלוויזיה. הקונסולה צריכה להיות מחוברת לטלוויזיה עצמה. אפשר להשתמש ב"כתוביות מעל כל מסך".</string>
+    <string name="hdmi_blocked_hint">אם התמונה לא מופיעה: "כתוביות מעל כל מסך", ואז לעבור ל-HDMI של הקונסולה עם השלט.</string>
+
+    <string name="keys_hdmi">כניסת HDMI</string>
+    <string name="keys_size">גודל כתוביות</string>
+    <string name="keys_ok">הצג / הסתר חלון</string>
+    <string name="keys_back">יציאה</string>
+    <string name="keys_back_label">חזור</string>
+
+    <string name="overlay_button">כתוביות מעל כל מסך</string>
+    <string name="overlay_desc">הכתוביות נשארות גם כשעוברים למסך ה-HDMI של הטלוויזיה (מצב משחק).</string>
+    <string name="overlay_need_permission">צריך לאשר "הצגה מעל אפליקציות אחרות" ל-AT-gaming TV.</string>
+    <string name="overlay_no_settings">בטלוויזיה הזו אין מסך הרשאה לכתוביות מעל מסכים. אפשר להשתמש בתמונת ה-HDMI כאן באפליקציה (◀ ▶ לבחירת הכניסה).</string>
+    <string name="overlay_running">הכתוביות פועלות מעל כל מסך. כדי לעצור – לפתוח את AT-gaming TV.</string>
+    <string name="overlay_channel">כתוביות</string>
+    <string name="size_pill">גודל כתוביות %1$d</string>
+    <string name="size_sample">כך ייראו הכתוביות</string>
+</resources>

@@ -72,7 +72,7 @@
 
                     <LinearLayout style="@style/AtStatusChip">
                         <View android:id="@+id/chipConsoleDot" style="@style/AtStatusDot" />
-                        <TextView style="@style/AtStatusText" android:text="@string/home_chip_console" />
+                        <TextView android:id="@+id/chipConsoleText" style="@style/AtStatusText" android:text="@string/home_chip_console" />
                     </LinearLayout>
 
                     <LinearLayout android:id="@+id/chipTv" style="@style/AtStatusChip">
@@ -120,6 +120,7 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/playTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:shadowColor="#66000000"
@@ -242,8 +243,7 @@
 
                 <LinearLayout
                     android:id="@+id/tilePs"
-                    style="@style/AtTile"
-                    android:alpha="0.5">
+                    style="@style/AtTile">
 
                     <FrameLayout style="@style/AtTileIconFrame">
                         <ImageView
@@ -253,10 +253,12 @@
 
                     <TextView
                         style="@style/AtTileTitle"
+                        android:id="@+id/tileConsoleTitle"
                         android:text="@string/tile_ps" />
 
                     <TextView
                         style="@style/AtTileText"
+                        android:id="@+id/tileConsoleDesc"
                         android:text="@string/tile_ps_desc" />
                 </LinearLayout>
             </LinearLayout>

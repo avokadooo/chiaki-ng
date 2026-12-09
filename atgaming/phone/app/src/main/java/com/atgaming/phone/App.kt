@@ -15,6 +15,7 @@ class App : Application()
 		SubtitleHub.init(this)
 		SubtitleHub.setStatus(getString(R.string.tv_status_idle))
 		server = SubtitleServer(Prefs(this))
+		server.tvApk = { assets.open("androidtv/AT-gaming-TV.apk") }
 		server.start()
 	}
 }

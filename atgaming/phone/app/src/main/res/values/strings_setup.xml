@@ -9,12 +9,14 @@
     <string name="setup_console_title">איזו קונסולה יש לך?</string>
     <string name="setup_console_desc">הטלפון מתחבר לקונסולה, קורא את הטקסט במשחק ומתרגם אותו לעברית.</string>
     <string name="setup_console_xbox_desc">שידור מרחוק · Series X|S</string>
-    <string name="setup_console_ps_desc">בגרסה הבאה · PS5 / PS4</string>
+    <string name="setup_console_ps_desc">PS5 / PS4 · שידור מרחוק</string>
 
     <string name="setup_tv_title">איזו טלוויזיה יש לך?</string>
     <string name="setup_tv_desc">הכתוביות מופיעות על מסך הטלוויזיה, מעל המשחק.</string>
     <string name="setup_tv_samsung">Samsung</string>
-    <string name="setup_tv_samsung_desc">טלוויזיה חכמה מ-2017 ומעלה</string>
+    <string name="setup_tv_samsung_desc">Tizen · מ-2017 ומעלה · התקנה ישירה מהטלפון</string>
+    <string name="setup_tv_android">Android TV / Google TV</string>
+    <string name="setup_tv_android_desc">Sony, TCL, Hisense, Philips ועוד</string>
     <string name="setup_tv_lg">LG</string>
     <string name="setup_tv_lg_desc">webOS · בגרסה הבאה</string>
 
@@ -82,7 +84,7 @@
     <string name="setup_err_other">שגיאה: %1$s</string>
 
     <string name="setup_connect_title">חיבור הטלוויזיה</string>
-    <string name="setup_connect_desc"><![CDATA[פתח בטלוויזיה את <b>AT-gaming Samsung TV</b> (אם הוא לא פתוח כבר). הטלפון והטלוויזיה צריכים להיות באותה רשת Wi-Fi.]]></string>
+    <string name="setup_connect_desc"><![CDATA[פתח בטלוויזיה את <b>%1$s</b> (אם היא לא פתוחה כבר). הטלפון והטלוויזיה צריכים להיות באותה רשת Wi-Fi.]]></string>
     <string name="setup_connect_wait">ממתין לטלוויזיה…</string>
     <string name="setup_connect_ok">✓ הטלוויזיה מחוברת: %1$s</string>
     <string name="setup_connect_sent">שלחנו כתובית בדיקה. רואה אותה בטלוויזיה?</string>
@@ -92,7 +94,7 @@
     <string name="setup_connect_later">אחר כך</string>
 
     <string name="setup_done_title">הכל מוכן!</string>
-    <string name="setup_done_desc">בכל פעם שרוצים לשחק:\n1. לפתוח בטלוויזיה את AT-gaming Samsung TV.\n2. בטלפון ללחוץ Xbox ולבחור "שחק מרחוק".\n3. לשחק – התרגום מופיע בטלוויזיה.</string>
+    <string name="setup_done_desc">בכל פעם שרוצים לשחק:\n1. לפתוח בטלוויזיה את %1$s.\n2. בטלפון ללחוץ Xbox ולבחור "שחק מרחוק".\n3. לשחק – התרגום מופיע בטלוויזיה.</string>
     <string name="setup_done_button">למסך הבית</string>
 
     <!-- home -->
@@ -102,9 +104,25 @@
     <string name="home_chip_local">תרגום מקומי</string>
     <string name="home_chip_claude">תרגום Claude</string>
     <string name="home_play_title">התחבר ל-Xbox</string>
+    <string name="home_play_title_ps">התחבר ל-PlayStation</string>
     <string name="home_play_desc">תרגום לעברית בזמן אמת</string>
     <string name="tile_install">התקנה בטלוויזיה</string>
-    <string name="tile_install_desc">Samsung · מהטלפון</string>
+    <string name="tile_install_desc">Samsung · Android TV</string>
     <string name="tile_setup">אשף הגדרה</string>
     <string name="tile_setup_desc">לעבור שוב על השלבים</string>
+
+    <!-- Android TV -->
+    <string name="tv_app_samsung">AT-gaming Samsung TV</string>
+    <string name="tv_app_android">AT-gaming TV</string>
+    <string name="setup_atv_title">התקנה על Android TV</string>
+    <string name="setup_atv_desc">מתאים לטלוויזיה עם Android TV או Google TV מובנה. הקונסולה מחוברת ב-HDMI לטלוויזיה עצמה (בסטרימר כמו Chromecast אין כניסת HDMI).</string>
+    <string name="setup_atv_s1"><![CDATA[בטלוויזיה: <b>Google Play</b> › לחפש <b>Downloader</b> (הסמל הכתום) › התקנה.]]></string>
+    <string name="setup_atv_s2"><![CDATA[להתיר התקנה: <b>הגדרות › אפליקציות › אבטחה והגבלות › מקורות לא ידועים</b> › להפעיל ל-<b>Downloader</b>.<br><small>לא מופיע? קודם <b>הגדרות › מערכת › מידע</b> › ללחוץ 7 פעמים על <b>Android TV OS build</b>.</small>]]></string>
+    <string name="setup_atv_s3"><![CDATA[לפתוח <b>Downloader</b> ולהקליד את הכתובת (הטלפון שולח את האפליקציה):]]></string>
+    <string name="setup_atv_s4"><![CDATA[<b>Go</b> › <b>Install</b> › לפתוח את <b>AT-gaming TV</b>.]]></string>
+    <string name="setup_atv_s5"><![CDATA[באפליקציה בטלוויזיה: <b>◀ ▶</b> לבחירת כניסת ה-HDMI של הקונסולה. אם אין תמונה: <b>כתוביות מעל כל מסך</b> ולאשר "הצגה מעל אפליקציות אחרות".]]></string>
+    <string name="setup_atv_keep_open">השאר את האפליקציה פתוחה בטלפון בזמן ההורדה.</string>
+    <string name="setup_atv_copy">העתקה</string>
+    <string name="setup_atv_copied">הועתק</string>
+    <string name="setup_atv_next">התקנתי – המשך</string>
 </resources>

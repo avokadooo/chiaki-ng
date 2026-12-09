@@ -4,7 +4,7 @@
     <string name="tagline">כתוביות בעברית על מסך הטלוויזיה</string>
 
     <string name="tv_waiting_title">ממתין לטלוויזיה</string>
-    <string name="tv_waiting_desc">פתח בטלוויזיה את AT-gaming Samsung TV. הטלפון והטלוויזיה צריכים להיות באותה רשת Wi-Fi. כתובת הטלפון: %1$s</string>
+    <string name="tv_waiting_desc">פתח בטלוויזיה את אפליקציית AT-gaming. הטלפון והטלוויזיה צריכים להיות באותה רשת Wi-Fi. כתובת הטלפון: %1$s</string>
     <string name="tv_connected_title">הטלוויזיה מחוברת</string>
     <string name="tv_connected_desc">%1$s מציגה את הכתוביות</string>
     <string name="tv_no_wifi">אין חיבור Wi-Fi</string>
@@ -13,8 +13,7 @@
     <string name="tile_xbox">Xbox</string>
     <string name="tile_xbox_desc">Series X|S · שידור מרחוק</string>
     <string name="tile_ps">PlayStation</string>
-    <string name="tile_ps_desc">בקרוב</string>
-    <string name="ps_soon">חיבור PlayStation יתווסף בגרסה הבאה. בינתיים אפשר להתחיל עם Xbox.</string>
+    <string name="tile_ps_desc">PS5 / PS4 · שידור מרחוק</string>
     <string name="section_more">עוד</string>
     <string name="tile_help">איך מחברים</string>
     <string name="tile_help_desc">Xbox והטלוויזיה</string>
@@ -25,14 +24,15 @@
     <string name="translation_info_claude_nokey">תרגום: Claude נבחר אבל אין מפתח – משתמש בתרגום מקומי</string>
 
     <string name="help_title">איך מחברים</string>
-    <string name="help_text">ב-Xbox (פעם אחת):\n1. הגדרות › מכשירים וחיבורים › תכונות מרחוק › להפעיל "הפעלת תכונות מרחוק".\n2. הגדרות › כללי › מצב צריכת חשמל › "שינה" (Sleep).\n3. להיות מחובר ל-Xbox עם אותו חשבון Microsoft.\n\nבטלוויזיה:\n4. לפתוח את AT-gaming Samsung TV ולבחור את כניסת ה-HDMI של ה-Xbox (חיצים ימינה/שמאלה).\n5. בפעם הראשונה הטלפון ישאל אם לאשר את הטלוויזיה – לאשר.\n\nבטלפון:\n6. ללחוץ Xbox ולהתחבר לחשבון Microsoft (פעם אחת, בדף של Microsoft).\n7. לבחור את הקונסולה ו"שחק מרחוק". המשחק ממשיך בטלוויזיה כרגיל, עם השלט/בקר של ה-Xbox.\n8. להשאיר את האפליקציה פתוחה. אפשר להחשיך את המסך בכפתור "מסך כהה".</string>
+    <string name="help_text">ב-Xbox (פעם אחת):\n1. הגדרות › מכשירים וחיבורים › תכונות מרחוק › להפעיל "הפעלת תכונות מרחוק".\n2. הגדרות › כללי › מצב צריכת חשמל › "שינה" (Sleep).\n3. להיות מחובר ל-Xbox עם אותו חשבון Microsoft.\n\nבטלוויזיה:\n4. לפתוח את אפליקציית AT-gaming בטלוויזיה ולבחור את כניסת ה-HDMI של ה-Xbox (חיצים ימינה/שמאלה).\n5. בפעם הראשונה הטלפון ישאל אם לאשר את הטלוויזיה – לאשר.\n\nבטלפון:\n6. ללחוץ Xbox ולהתחבר לחשבון Microsoft (פעם אחת, בדף של Microsoft).\n7. לבחור את הקונסולה ו"שחק מרחוק". המשחק ממשיך בטלוויזיה כרגיל, עם השלט/בקר של ה-Xbox.\n8. להשאיר את האפליקציה פתוחה. אפשר להחשיך את המסך בכפתור "מסך כהה".</string>
 
     <string name="pair_title">טלוויזיה מבקשת להתחבר</string>
     <string name="pair_message">"%1$s" רוצה להציג את הכתוביות מהטלפון. לאשר? (נשמר לפעם הבאה)</string>
     <string name="pair_allow">אישור</string>
     <string name="pair_deny">דחייה</string>
 
-    <string name="tv_status_idle">פתח בטלפון את AT-gaming והתחבר ל-Xbox</string>
+    <string name="tv_status_idle">פתח בטלפון את AT-gaming והתחבר לקונסולה</string>
+    <string name="tv_status_ps_connecting">בטלפון: מתחבר ל-PlayStation…</string>
     <string name="tv_status_xbox_login">בטלפון: התחבר ל-Xbox ובחר "שחק מרחוק"</string>
     <string name="tv_status_running">הכתוביות פעילות</string>
 
@@ -70,4 +70,50 @@
     <string name="pref_xbox_logout_summary">מוחק את ההתחברות מהטלפון</string>
     <string name="cat_advanced">מתקדם</string>
     <string name="pref_debug">שורת אבחון</string>
+
+    <!-- PlayStation -->
+    <string name="ps_title">PlayStation</string>
+    <string name="ps_account_desc">הטלפון מתחבר לקונסולה ב-Remote Play רק כדי לקרוא את הכתוביות. המשחק ממשיך בטלוויזיה עם השלט הרגיל.</string>
+    <string name="ps_step_remote_play"><![CDATA[בקונסולה מפעילים Remote Play:<br><b>PS5:</b><br>&#x2066;Settings › System › Remote Play › Enable Remote Play&#x2069;<br><b>PS4:</b><br>&#x2066;Settings › Remote Play Connection Settings › Enable Remote Play&#x2069;]]></string>
+    <string name="ps_step_rest"><![CDATA[כדי שהטלפון יוכל להעיר את ה-PS5 ממצב מנוחה:<br>&#x2066;Settings › System › Power Saving › Features Available in Rest Mode&#x2069;<br>להפעיל: <b>&#x2066;Stay Connected to the Internet&#x2069;</b> ו-<b>&#x2066;Enable Turning On PS5 from Network&#x2069;</b>]]></string>
+    <string name="ps_step_login"><![CDATA[מתחברים לחשבון PlayStation (<b>אותו חשבון שבקונסולה</b>). ההתחברות נעשית בדף של Sony.]]></string>
+    <string name="ps_privacy">הסיסמה נכתבת רק בדף של Sony. האפליקציה שומרת רק את מספר החשבון שהקונסולה צריכה.</string>
+    <string name="ps_login">התחברות לחשבון PlayStation</string>
+    <string name="ps_login_failed">ההתחברות ל-PlayStation לא הצליחה. נסה שוב.</string>
+    <string name="ps_consoles_desc">הטלפון והקונסולה צריכים להיות באותה רשת Wi-Fi. בחר קונסולה.</string>
+    <string name="ps_section_linked">הקונסולות שלי</string>
+    <string name="ps_section_found">נמצאו ברשת</string>
+    <string name="ps_searching">מחפש קונסולות ברשת…</string>
+    <string name="ps_state_ready">מוכנה</string>
+    <string name="ps_state_standby">במנוחה · הקש להעיר</string>
+    <string name="ps_state_waking">מעיר…</string>
+    <string name="ps_state_unknown">לא נמצאה ברשת</string>
+    <string name="ps_link_badge">קישור</string>
+    <string name="ps_add_ip">הוספה לפי כתובת IP</string>
+    <string name="ps_add_ip_desc">הכתובת בקונסולה: &#x2066;Settings › Network › Connection Status&#x2069;. בחר את סוג הקונסולה.</string>
+    <string name="ps_logout">התנתקות מחשבון PlayStation</string>
+    <string name="ps_forget_question">להסיר את הקונסולה מהטלפון? אפשר לקשר אותה שוב עם קוד.</string>
+    <string name="ps_forget">הסרה</string>
+    <string name="ps_cancel">ביטול</string>
+    <string name="ps_ok">אישור</string>
+    <string name="ps_link_title">קישור הקונסולה</string>
+    <string name="ps_link_desc">פעם אחת בלבד: מקשרים את הטלפון ל-%1$s עם קוד בן 8 ספרות.</string>
+    <string name="ps_pin_steps_ps5"><![CDATA[בקונסולה:<br><b>&#x2066;Settings › System › Remote Play › Link Device&#x2069;</b><br>על המסך יופיע קוד בן 8 ספרות.]]></string>
+    <string name="ps_pin_steps_ps4"><![CDATA[בקונסולה:<br><b>&#x2066;Settings › Remote Play Connection Settings › Add Device&#x2069;</b><br>על המסך יופיע קוד בן 8 ספרות.]]></string>
+    <string name="ps_pin_type">מקלידים כאן את הקוד (תוך 5 דקות).</string>
+    <string name="ps_pin_invalid">הקוד הוא 8 ספרות</string>
+    <string name="ps_link_button">קישור</string>
+    <string name="ps_linking">מקשר עם הקונסולה…</string>
+    <string name="ps_link_failed">הקישור לא הצליח. בדוק שהקוד נכון ועדיין מוצג בקונסולה, ושהיא מחוברת לאותו חשבון.</string>
+    <string name="ps_connecting">מתחבר ל-PlayStation…</string>
+    <string name="ps_connecting_to">מתחבר ל-%1$s…
+המשחק ממשיך בטלוויזיה.</string>
+    <string name="ps_reconnect">חיבור מחדש</string>
+    <string name="ps_disconnected">החיבור נותק</string>
+    <string name="ps_quit">החיבור לקונסולה נותק. אפשר ללחוץ "חיבור מחדש".</string>
+    <string name="ps_quit_reason">החיבור לקונסולה נותק: %1$s</string>
+    <string name="ps_error">לא ניתן להתחבר (%1$s)</string>
+    <string name="ps_login_pin_title">קוד משתמש בקונסולה</string>
+    <string name="ps_login_pin_wrong">הקוד שגוי, נסה שוב</string>
+    <string name="ps_login_pin_desc">לחשבון בקונסולה יש קוד כניסה. הקלד אותו.</string>
 </resources>

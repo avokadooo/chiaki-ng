@@ -51,6 +51,15 @@ class SetupActivity : AppCompatActivity()
 		const val EXTRA_TV_ONLY = "tv_only"
 		private const val KEY_DONE = "setup_done"
 		private const val KEY_TV_IP = "tv_ip"
+		const val KEY_TV_KIND = "tv_kind"
+		const val TV_SAMSUNG = "samsung"
+		const val TV_ANDROID = "android"
+		const val KEY_CONSOLE = "console"
+
+		fun isPlayStation(context: Context) = PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_CONSOLE, "xbox") == "ps"
+
+		fun tvKind(context: Context) = PreferenceManager.getDefaultSharedPreferences(context).getString(KEY_TV_KIND, TV_SAMSUNG) ?: TV_SAMSUNG
+		fun tvAppName(context: Context) = context.getString(if(tvKind(context) == TV_ANDROID) R.string.tv_app_android else R.string.tv_app_samsung)
 		private const val SDB_PORT = 26101
 
 		fun isDone(context: Context) = PreferenceManager.getDefaultSharedPreferences(context).getBoolean(KEY_DONE, false)
@@ -81,6 +90,15 @@ class SetupActivity : AppCompatActivity()
 	private var devStatusOk = false
 
 	private val hubListener: () -> Unit = { if(page == Page.CONNECT) render() }
+	private var shownTvs = false
+	// the hub only reports changes; this also catches a TV that stopped asking
+	private val connectTick: Runnable = object : Runnable {
+		override fun run()
+		{
+			if(page == Page.CONNECT && SubtitleHub.connectedTvs().isNotEmpty() != shownTvs) render()
+			main.postDelayed(this, 2000)
+		}
+	}
 
 	private val login = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
 		val acc = if(r.resultCode == Activity.RESULT_OK) SamsungLoginActivity.account(r.data) else null
@@ -99,7 +117,7 @@ class SetupActivity : AppCompatActivity()
 		pairing = PairingPrompt(this)
 		tvOnly = intent.getBooleanExtra(EXTRA_TV_ONLY, false)
 		tvIp = PreferenceManager.getDefaultSharedPreferences(this).getString(KEY_TV_IP, null)
-		if(tvOnly) page = Page.INSTALL
+		if(tvOnly) page = Page.TV
 		findViewById<View>(R.id.setupBack).setOnClickListener { back() }
 		render()
 	}
@@ -110,6 +128,8 @@ class SetupActivity : AppCompatActivity()
 		(application as App).server.start()
 		pairing.resume()
 		SubtitleHub.addListener(hubListener)
+		if(page == Page.CONNECT) render()
+		main.postDelayed(connectTick, 2000)
 	}
 
 	override fun onPause()
@@ -117,6 +137,7 @@ class SetupActivity : AppCompatActivity()
 		super.onPause()
 		pairing.pause()
 		SubtitleHub.removeListener(hubListener)
+		main.removeCallbacks(connectTick)
 	}
 
 	override fun onDestroy()
@@ -140,7 +161,7 @@ class SetupActivity : AppCompatActivity()
 			page == Page.INSTALL && install in setOf(Install.FIND) -> setInstall(Install.INTRO)
 			page == Page.INSTALL && install in setOf(Install.DEVMODE, Install.ERROR, Install.LOGIN) -> setInstall(Install.FIND)
 			page == Page.INSTALL && install == Install.SUCCESS && tvOnly -> finish()
-			page == Page.INSTALL && tvOnly -> finish()
+			page == Page.TV && tvOnly -> finish()
 			page == Page.CONSOLE -> finish()
 			page == Page.DONE -> finishSetup()
 			else -> go(Page.values()[page.ordinal - 1])
@@ -215,8 +236,10 @@ class SetupActivity : AppCompatActivity()
 	{
 		title(getString(R.string.setup_console_title))
 		desc(getString(R.string.setup_console_desc))
-		choice(R.drawable.ic_gamepad, getString(R.string.tile_xbox), getString(R.string.setup_console_xbox_desc), selected = true)
-		choice(R.drawable.ic_gamepad, getString(R.string.tile_ps), getString(R.string.setup_console_ps_desc), enabled = false, badge = getString(R.string.setup_soon))
+		val ps = isPlayStation(this)
+		fun pick(v: String) { PreferenceManager.getDefaultSharedPreferences(this).edit().putString(KEY_CONSOLE, v).apply(); render() }
+		choice(R.drawable.ic_gamepad, getString(R.string.tile_xbox), getString(R.string.setup_console_xbox_desc), selected = !ps) { pick("xbox") }
+		choice(R.drawable.ic_gamepad, getString(R.string.tile_ps), getString(R.string.setup_console_ps_desc), selected = ps) { pick("ps") }
 		primary(getString(R.string.setup_next)) { go(Page.TV) }
 	}
 
@@ -224,13 +247,51 @@ class SetupActivity : AppCompatActivity()
 	{
 		title(getString(R.string.setup_tv_title))
 		desc(getString(R.string.setup_tv_desc))
-		choice(R.drawable.ic_at_tv, getString(R.string.setup_tv_samsung), getString(R.string.setup_tv_samsung_desc), selected = true)
+		val kind = tvKind(this)
+		fun pick(k: String) { PreferenceManager.getDefaultSharedPreferences(this).edit().putString(KEY_TV_KIND, k).apply(); render() }
+		choice(R.drawable.ic_at_tv, getString(R.string.setup_tv_samsung), getString(R.string.setup_tv_samsung_desc),
+			selected = kind == TV_SAMSUNG) { pick(TV_SAMSUNG) }
+		choice(R.drawable.ic_at_tv, getString(R.string.setup_tv_android), getString(R.string.setup_tv_android_desc),
+			selected = kind == TV_ANDROID) { pick(TV_ANDROID) }
 		choice(R.drawable.ic_at_tv, getString(R.string.setup_tv_lg), getString(R.string.setup_tv_lg_desc), enabled = false, badge = getString(R.string.setup_soon))
 		primary(getString(R.string.setup_next)) { go(Page.INSTALL) }
 	}
 
+	private fun renderAndroidTv()
+	{
+		title(getString(R.string.setup_atv_title))
+		desc(getString(R.string.setup_atv_desc))
+		val ip = SubtitleServer.localAddress()
+		numbered(1, html(getString(R.string.setup_atv_s1)))
+		numbered(2, html(getString(R.string.setup_atv_s2)))
+		numbered(3, html(getString(R.string.setup_atv_s3)))
+		if(ip == null) note(getString(R.string.setup_no_wifi))
+		else
+		{
+			val address = "$ip:${SubtitleServer.PORT}/tv"
+			val box = card(null as View?)
+			box.addView(text(address, 24f, R.color.at_cyan, center = true, bold = true).apply {
+				textDirection = View.TEXT_DIRECTION_LTR
+				setTextIsSelectable(true)
+			})
+			box.addView(text(getString(R.string.setup_atv_copy), 14f, R.color.at_text_secondary, center = true).apply {
+				setPadding(0, dp(8), 0, 0)
+				setOnClickListener {
+					val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+					cm.setPrimaryClip(android.content.ClipData.newPlainText("AT-gaming TV", "http://$address"))
+					Toast.makeText(this@SetupActivity, R.string.setup_atv_copied, Toast.LENGTH_SHORT).show()
+				}
+			})
+			small(getString(R.string.setup_atv_keep_open))
+		}
+		numbered(4, html(getString(R.string.setup_atv_s4)))
+		numbered(5, html(getString(R.string.setup_atv_s5)))
+		primary(getString(R.string.setup_atv_next)) { if(tvOnly) finish() else go(Page.CONNECT) }
+	}
+
 	private fun renderInstall()
 	{
+		if(tvKind(this) == TV_ANDROID) return renderAndroidTv()
 		when(install)
 		{
 			Install.INTRO -> renderIntro()
@@ -581,8 +642,9 @@ class SetupActivity : AppCompatActivity()
 	private fun renderConnect()
 	{
 		title(getString(R.string.setup_connect_title))
-		desc(html(getString(R.string.setup_connect_desc)))
+		desc(html(getString(R.string.setup_connect_desc, tvAppName(this))))
 		val tvs = SubtitleHub.connectedTvs()
+		shownTvs = tvs.isNotEmpty()
 		if(tvs.isEmpty())
 		{
 			val phoneIp = SubtitleServer.localAddress()
@@ -618,7 +680,7 @@ class SetupActivity : AppCompatActivity()
 	{
 		bigIcon("✓", android.R.color.white)
 		title(getString(R.string.setup_done_title), center = true)
-		card(text(getString(R.string.setup_done_desc), 16f, R.color.at_text))
+		card(text(getString(R.string.setup_done_desc, tvAppName(this)), 16f, R.color.at_text))
 		primary(getString(R.string.setup_done_button)) { finishSetup() }
 	}
 
@@ -701,9 +763,9 @@ class SetupActivity : AppCompatActivity()
 		content.addView(v, lp().apply { topMargin = dp(14) })
 	}
 
-	private fun numbered(n: Int, s: String)
+	private fun numbered(n: Int, s: CharSequence)
 	{
-		val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+		val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
 		row.addView(TextView(this).apply {
 			text = n.toString()
 			setTextColor(Color.WHITE)
