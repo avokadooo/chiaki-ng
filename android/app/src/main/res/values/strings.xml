@@ -33,7 +33,8 @@
     <string name="regist_option_ps4_ge_7">PS4 ≥ 7.0, &lt; 8</string>
     <string name="regist_option_ps4_ge_8">PS4 ≥ 8.0</string>
     <string name="regist_option_ps5">PS5</string>
-    <string name="regist_psn_account_id_help">איך מוצאים את ה-Account ID:</string>
+    <string name="regist_psn_account_id_help">אין לך Account ID? מתחברים ל-Sony והאפליקציה מוצאת אותו (נשמר אוטומטית):</string>
+    <string name="regist_psn_account_id_button">קבלת Account ID: ברקוד או קוד</string>
     <string name="regist_psn_account_id_help_url">https://git.sr.ht/~thestr4ng3r/chiaki/tree/master/item/README.md#obtaining-your-psn-accountid</string>
     <string name="hint_regist_psn_online_id">שם משתמש PSN (רגיש לאותיות גדולות/קטנות)</string>
     <string name="hint_regist_psn_account_id">PSN Account ID (8 בתים, base64)</string>

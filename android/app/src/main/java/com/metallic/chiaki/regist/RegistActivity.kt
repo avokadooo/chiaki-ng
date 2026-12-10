@@ -33,6 +33,7 @@ class RegistActivity: AppCompatActivity(), RevealActivity
 		private const val PIN_LENGTH = 8
 
 		private const val REQUEST_REGIST = 1
+		private const val REQUEST_PSN_ACCOUNT = 2
 	}
 
 	private lateinit var viewModel: RegistViewModel
@@ -55,6 +56,24 @@ class RegistActivity: AppCompatActivity(), RevealActivity
 		binding.broadcastCheckBox.isChecked = intent.getBooleanExtra(EXTRA_BROADCAST, true)
 
 		binding.registButton.setOnClickListener { doRegist() }
+
+		// The account id is kept on the device: leaving for the PIN (or anything else) never loses it.
+		if(savedInstanceState == null && (viewModel.ps4Version.value ?: RegistViewModel.ConsoleVersion.PS5) != RegistViewModel.ConsoleVersion.PS4_LT_7)
+			PsnAuth.savedAccountId(this)?.let { binding.psnIdEditText.setText(it) }
+		binding.psnIdEditText.addTextChangedListener(object: android.text.TextWatcher {
+			override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+			override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+			override fun afterTextChanged(s: android.text.Editable?)
+			{
+				if(viewModel.ps4Version.value == RegistViewModel.ConsoleVersion.PS4_LT_7) return
+				val v = s?.toString()?.trim() ?: return
+				val bytes = try { Base64.decode(v, Base64.DEFAULT) } catch(e: IllegalArgumentException) { null }
+				if(bytes != null && bytes.size == RegistInfo.ACCOUNT_ID_SIZE) PsnAuth.saveAccountId(this@RegistActivity, v)
+			}
+		})
+		binding.psnAccountIdButton.setOnClickListener {
+			startActivityForResult(Intent(this, PsnAccountActivity::class.java), REQUEST_PSN_ACCOUNT)
+		}
 
 		binding.ps4VersionRadioGroup.check(when(viewModel.ps4Version.value ?: RegistViewModel.ConsoleVersion.PS5) {
 			RegistViewModel.ConsoleVersion.PS5 -> R.id.ps5RadioButton
@@ -149,5 +168,11 @@ class RegistActivity: AppCompatActivity(), RevealActivity
 		super.onActivityResult(requestCode, resultCode, data)
 		if(requestCode == REQUEST_REGIST && resultCode == RESULT_OK)
 			finish()
+		else if(requestCode == REQUEST_PSN_ACCOUNT)
+			(data?.getStringExtra(PsnAccountActivity.EXTRA_ACCOUNT_ID) ?: PsnAuth.savedAccountId(this))?.let {
+				binding.psnIdEditText.setText(it)
+				binding.psnIdEditText.error = null
+				binding.pinEditText.requestFocus()
+			}
 	}
 }

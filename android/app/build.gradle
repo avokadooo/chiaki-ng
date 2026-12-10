@@ -48,6 +48,9 @@ android {
                         "-DANDROID_STL=c++_shared",
                         "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
                         "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
+                // offline builds: -PchiakiDeps=<dir with json-c and miniupnp sources>
+                def deps = project.findProperty('chiakiDeps')
+                if(deps) arguments "-DFETCHCONTENT_SOURCE_DIR_JSON-C=${deps}/json-c", "-DFETCHCONTENT_SOURCE_DIR_MINIUPNPC=${deps}/miniupnp"
             }
         }
     }
@@ -134,6 +137,7 @@ dependencies {
     implementation 'com.google.mlkit:text-recognition:16.0.1'
     implementation 'com.google.mlkit:translate:17.0.3'
     implementation 'com.anthropic:anthropic-java:3.8.0'
+    implementation 'com.google.zxing:core:3.5.3'
 
     testImplementation 'junit:junit:4.13.2'
 }
