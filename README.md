@@ -6,6 +6,7 @@ Every version stays downloadable from its own commit:
 
 | Version | What changed | Code commit (branch `subtitles`) | Direct download |
 | --- | --- | --- | --- |
+| v12 | Console pairing: "Get Account ID" button: QR code to a page on the phone (Sony sign-in there, paste the final address) or type the code on the TV; the Account ID is saved right away and refilled | f5e1d4a5 | https://github.com/avokadooo/chiaki-ng/raw/398cda56/chiaki-he.apk |
 | v11 | AT-gaming: new name, icon and dark TV home screen (quick-start tiles, console cards, "subtitles running" chip), Hebrew right-to-left everywhere, faster subtitle start | d33b1af7 | https://github.com/avokadooo/chiaki-ng/raw/452d4db8/chiaki-he.apk |
 | v10 | New mode: subtitles from a USB HDMI capture card with loop-out (no Remote Play); Remote Play mode unchanged | a8f14cff | https://github.com/avokadooo/chiaki-ng/raw/d01033f3/chiaki-he.apk |
 | v9 | Claude only (falls back to on-device after 2.5 s / 3 failures), slang dictionary switch + ~140 expressions, settings save verified | 75e92cc9 | https://github.com/avokadooo/chiaki-ng/raw/4e861eee/chiaki-he.apk |
