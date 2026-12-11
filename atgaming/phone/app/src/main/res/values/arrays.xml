@@ -21,12 +21,16 @@
         <item>74</item>
     </string-array>
     <string-array name="bottom_names">
-        <item>נמוך (8%)</item>
+        <item>הכי למטה (2%)</item>
+        <item>נמוך (6%)</item>
+        <item>קצת מעל התחתית (11%)</item>
         <item>מעל כתוביות המשחק (26%)</item>
         <item>גבוה (36%)</item>
     </string-array>
     <string-array name="bottom_values">
-        <item>8</item>
+        <item>2</item>
+        <item>6</item>
+        <item>11</item>
         <item>26</item>
         <item>36</item>
     </string-array>

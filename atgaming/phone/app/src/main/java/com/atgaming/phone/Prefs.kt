@@ -16,7 +16,7 @@ class Prefs(context: Context)
 	/** Subtitle text size on the TV, in pixels of a 1080p screen. */
 	val tvTextSize: Int get() = sp.getString("tv_text_size", "48")?.toIntOrNull() ?: 48
 	/** Distance of the subtitle from the bottom of the TV, % of the height. */
-	val tvBottom: Int get() = sp.getString("tv_bottom", "26")?.toIntOrNull() ?: 26
+	val tvBottom: Int get() = sp.getString("tv_bottom", "6")?.toIntOrNull() ?: 6
 	val tvBackground: Boolean get() = sp.getBoolean("tv_background", true)
 
 	val desktopSite: Boolean get() = sp.getBoolean("xbox_desktop_site", true)

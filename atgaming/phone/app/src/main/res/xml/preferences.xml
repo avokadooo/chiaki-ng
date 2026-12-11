@@ -35,7 +35,7 @@
             app:title="@string/pref_tv_bottom"
             app:entries="@array/bottom_names"
             app:entryValues="@array/bottom_values"
-            app:defaultValue="26"
+            app:defaultValue="6"
             app:useSimpleSummaryProvider="true"
             app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat
