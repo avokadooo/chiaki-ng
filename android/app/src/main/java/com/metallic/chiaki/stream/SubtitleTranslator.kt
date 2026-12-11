@@ -228,7 +228,7 @@ class SubtitleTranslator(
 			return
 		}
 		emptyTicks = 0
-		if(similarity(normalize(text), normalize(lastSource)) >= SIMILARITY_SKIP)
+		if(sameText(normalize(text), normalize(lastSource)))
 		{
 			busy = false
 			return
@@ -270,7 +270,7 @@ class SubtitleTranslator(
 		for(i in recentSentences.indices.reversed())
 		{
 			val (src, tr) = recentSentences[i]
-			if(similarity(n, src) >= SIMILARITY_SKIP) return tr
+			if(sameText(n, src)) return tr
 		}
 		return null
 	}
@@ -478,6 +478,12 @@ class SubtitleTranslator(
 		if(!t.contains(' ') && letters > 14) return false // one long "word" = OCR noise, not speech
 		return true
 	}
+
+	/**
+	 * The same text read again (OCR noise), not a line that grew: a subtitle typed out letter by letter
+	 * ("I told you not" -> "I told you not to go.") must be translated again in full, not shown half.
+	 */
+	private fun sameText(now: String, before: String) = now.length <= before.length + 2 && similarity(now, before) >= SIMILARITY_SKIP
 
 	private fun normalize(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
 
