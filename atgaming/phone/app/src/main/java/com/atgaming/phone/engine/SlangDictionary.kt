@@ -9,7 +9,6 @@ object SlangDictionary
 {
 	// whole words / phrases, case-insensitive; longer phrases first
 	private val WORDS = linkedMapOf(
-		"what's up" to "hello",
 		"whatcha" to "what are you",
 		"y'all" to "you all",
 		"ya'll" to "you all",
@@ -168,6 +167,13 @@ object SlangDictionary
 	private val FIXED_HEBREW = linkedMapOf(
 		// fuck
 		"shut the fuck up" to "סתום כבר את הפה",
+		"get the fuck out" to "עוף מפה",
+		"get the hell out" to "עוף מפה",
+		"let's fucking go" to "יאללה, זזים",
+		"lets fucking go" to "יאללה, זזים",
+		"and away we go" to "ויאללה, זזים",
+		"to hell with it" to "לעזאזל עם זה",
+		"hell with it" to "לעזאזל עם זה",
 		"what the fuck" to "מה לעזאזל",
 		"who the fuck" to "מי לעזאזל",
 		"where the fuck" to "איפה לעזאזל",
@@ -230,6 +236,15 @@ object SlangDictionary
 		"hell yeah" to "יאללה, כן!",
 		"hell no" to "בחיים לא",
 		"bloody hell" to "לעזאזל",
+		// street talk the translator gets wrong
+		"what's up" to "מה קורה",
+		"whats up" to "מה קורה",
+		"what's good" to "מה קורה",
+		"losers" to "לוזרים",
+		"loser" to "לוזר",
+		"chill out" to "תירגע",
+		"whoa" to "וואו",
+		"shut up" to "שתוק",
 		// insults
 		"son of a bitch" to "בן זונה",
 		"sons of bitches" to "בני זונות",
@@ -279,11 +294,17 @@ object SlangDictionary
 		"(?!(?:it|you|hell|right|good|well|straight|sure|man)(?![\\w']))(?=[a-z])",
 		RegexOption.IGNORE_CASE)
 
+	// "beat the fuck outta you" -> "beat you"; "say that shit again" -> "say that again"
+	private val OUTTA = Regex("(?<![\\w'])(beat|kick|knock|scare|slap|whoop|smack)\\s+the\\s+(?:fuck|hell|shit|crap)\\s+(?:outta|out of)\\s+", RegexOption.IGNORE_CASE)
+	private val THAT_SHIT = Regex("(?<![\\w'])(this|that)\\s+shit(?![\\w'])", RegexOption.IGNORE_CASE)
+
 	/** Cuts an (already normalized) sentence around the fixed Hebrew words. One English piece when there are none. */
 	fun pieces(sentence: String): List<Piece>
 	{
+		var text = OUTTA.replace(sentence) { it.groupValues[1] + " " }
+		text = THAT_SHIT.replace(text) { it.groupValues[1] }
 		// only inside a sentence: a sentence that starts with "Fucking idiot!" keeps its curse
-		val text = INTENSIFIER.replace(sentence) { m -> if(m.range.first == 0) m.value else "" }
+		text = INTENSIFIER.replace(text) { m -> if(m.range.first == 0) m.value else "" }
 		val out = ArrayList<Piece>()
 		var at = 0
 		for(m in FIXED_RE.findAll(text))
@@ -324,6 +345,7 @@ object SlangDictionary
 
 	// Hebrew clean-up after the on-device translation
 	private val NIQQUD = Regex("[\u0591-\u05C7]")
+	private val UNTITLED = Regex("ללא (?:שם|כותרת):\\s*")
 	private val HEBREW_FIXES: List<Pair<Regex, String>> = listOf(
 		Regex("^אח(?=[,!.?])") to "אחי",          // "Bro, ..." came out as "brother"
 		Regex("(?<=[,،] )אח(?=[.!?]|$)") to "אחי",
@@ -333,7 +355,7 @@ object SlangDictionary
 	/** Drops vowel marks (always); with [slang], fixes known stiff results ("אח," -> "אחי,"). */
 	fun fixHebrew(text: String, slang: Boolean): String
 	{
-		var t = NIQQUD.replace(text, "")
+		var t = UNTITLED.replace(NIQQUD.replace(text, ""), "")
 		if(slang)
 			for((re, rep) in HEBREW_FIXES)
 				t = re.replace(t, rep)

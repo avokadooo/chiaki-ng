@@ -56,6 +56,7 @@
     <string name="pref_slang_summary">מתקן ביטויי רחוב לפני התרגום המקומי</string>
     <string name="cat_tv">כתוביות בטלוויזיה</string>
     <string name="pref_tv_size">גודל טקסט</string>
+    <string name="pref_version">גרסה</string>
     <string name="pref_tv_bottom">גובה מתחתית המסך</string>
     <string name="pref_tv_background">רקע כהה מאחורי הטקסט</string>
     <string name="pref_tv_forget">לשכוח טלוויזיות מאושרות</string>

@@ -74,5 +74,10 @@
             app:title="@string/pref_debug"
             app:defaultValue="false"
             app:iconSpaceReserved="false" />
+        <Preference
+            app:key="version"
+            app:title="@string/pref_version"
+            app:selectable="false"
+            app:iconSpaceReserved="false" />
     </PreferenceCategory>
 </PreferenceScreen>

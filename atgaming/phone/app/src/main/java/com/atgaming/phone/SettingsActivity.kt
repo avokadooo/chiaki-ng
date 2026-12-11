@@ -35,6 +35,7 @@ class SettingsActivity : AppCompatActivity()
 					getString(if(it.text.isNullOrBlank()) R.string.pref_claude_key_summary else R.string.pref_claude_key_set)
 				}
 			}
+			findPreference<Preference>("version")?.summary = com.atgaming.phone.BuildConfig.VERSION_NAME
 			findPreference<Preference>("tv_forget")?.setOnPreferenceClickListener {
 				SubtitleHub.forgetAll()
 				Toast.makeText(requireContext(), R.string.pref_tv_forget_done, Toast.LENGTH_SHORT).show()
