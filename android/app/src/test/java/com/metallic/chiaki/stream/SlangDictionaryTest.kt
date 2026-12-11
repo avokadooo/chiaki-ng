@@ -24,6 +24,24 @@ class SlangDictionaryTest
 		assertEquals("[That's ]שטויות[.]", cut("That's bullshit."))
 	}
 
+	@Test fun fromTheVideo() {
+		assertEquals("מה קורה[, ]לוזרים[?]", cut("Sup, losers?"))
+		assertEquals("[Want to say that again, ]כלבה[?]", cut("Wanna say that shit again, bitch?"))
+		assertEquals("ויאללה, זזים[!]", cut("And away we go!"))
+		assertEquals("מה קורה[, brother?]", cut("What's good, bro?"))
+		assertEquals("[So let's go!]", cut("So let's fucking go!"))
+		assertEquals("סתום כבר את הפה[ and step up.]", cut("Shut the fuck up and step up."))
+		assertEquals("וואו[. ]תירגע[.]", cut("Whoa. Chill out."))
+		assertEquals("[No this is not even fair on you, brother, I'd beat you.]", cut("Nah this ain't even fair on you, bro, I'd beat the fuck outta you."))
+		assertEquals("לעזאזל עם זה[.]", cut("Hell with it."))
+		assertEquals("פאקינג[ say something!]", cut("Fucking say something!"))
+	}
+
+	@Test fun untitled() {
+		assertEquals("אז בואו נלך!", SlangDictionary.fixHebrew("ללא שם: אז בואו נלך!", true))
+		assertEquals("אז בואו נלך!", SlangDictionary.fixHebrew("ללא שם: אז בואו נלך!", false))
+	}
+
 	@Test fun spanish() {
 		assertEquals("[Hello, ]סניוריטה[.]", cut("Hello, señorita."))
 		assertEquals("[Thank you, ]סניוריטה[!]", cut("Thank you, Senorita!"))

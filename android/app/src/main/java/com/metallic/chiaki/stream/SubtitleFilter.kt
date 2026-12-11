@@ -38,6 +38,25 @@ object SubtitleFilter
 	}
 
 	/**
+	 * Whether the subtitle strip changed enough to read it again. [a] and [b] are grey levels of the same grid.
+	 * A new short line changes only a few cells, but those change a lot (white text on a dark scene), so a
+	 * handful of strongly changed cells counts as much as a big change spread over the whole strip.
+	 */
+	fun changed(a: IntArray, b: IntArray): Boolean
+	{
+		if(a.size != b.size || a.isEmpty()) return true
+		var sum = 0L
+		var strong = 0
+		for(i in a.indices)
+		{
+			val d = kotlin.math.abs(a[i] - b[i])
+			sum += d
+			if(d > 40) strong++
+		}
+		return sum.toDouble() / a.size >= 4.0 || strong >= 4
+	}
+
+	/**
 	 * Game subtitles are centred; text off to the left or right of the strip (HUD, mini-map labels, signs) is not.
 	 * [left] and [right] are the line's edges in pixels of a strip [stripWidth] wide.
 	 */

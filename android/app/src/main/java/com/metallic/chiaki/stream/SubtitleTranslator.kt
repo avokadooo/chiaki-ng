@@ -45,7 +45,7 @@ class SubtitleTranslator(
 		var REGION = SubtitleRegion(0.17f, 0.72f, 0.83f, 0.96f) // the middle two thirds: subtitles are centred
 		private const val TICK_MS = 350L
 		private const val BUSY_TIMEOUT_MS = 9000L // up to 3 sentences may wait for Claude
-		private const val CHANGE_THRESHOLD = 4.0 // low enough that a short word ("Yes.") appearing counts as a change
+		private const val FORCE_OCR_MS = 1000L // read again at least this often, even when the picture looks the same
 		private const val EMPTY_TICKS_TO_HIDE = 3
 		private const val SIMILARITY_SKIP = 0.85
 		private const val STALE_LINE_MS = 12000L // a dialogue line is rarely on screen longer
@@ -87,6 +87,7 @@ class SubtitleTranslator(
 	@Volatile private var released = false
 
 	private var lastFingerprint: IntArray? = null
+	private var lastOcrAt = 0L
 	private var lastSource = ""
 	private var emptyTicks = 0
 
@@ -181,13 +182,17 @@ class SubtitleTranslator(
 	{
 		val fp = fingerprint(bmp)
 		lastLuma = fp.average().toInt()
+		// compared with the picture that was last READ, not the previous tick: a subtitle that fades in over a few
+		// ticks changes little from tick to tick and used to be missed
 		val prev = lastFingerprint
-		lastFingerprint = fp
-		if(prev != null && meanDiff(prev, fp) < CHANGE_THRESHOLD)
+		val now = SystemClock.elapsedRealtime()
+		if(prev != null && !SubtitleFilter.changed(prev, fp) && now - lastOcrAt < FORCE_OCR_MS)
 		{
 			busy = false
 			return
 		}
+		lastFingerprint = fp
+		lastOcrAt = now
 		ocrRuns++
 		recognizer.process(InputImage.fromBitmap(bmp, 0))
 			.addOnSuccessListener(workExecutor) { result ->
@@ -500,8 +505,8 @@ class SubtitleTranslator(
 
 	private fun fingerprint(bmp: Bitmap): IntArray
 	{
-		val fw = 64
-		val fh = 12
+		val fw = 128
+		val fh = 24
 		val out = IntArray(fw * fh)
 		for(y in 0 until fh) for(x in 0 until fw)
 		{
@@ -511,10 +516,4 @@ class SubtitleTranslator(
 		return out
 	}
 
-	private fun meanDiff(a: IntArray, b: IntArray): Double
-	{
-		var sum = 0L
-		for(i in a.indices) sum += abs(a[i] - b[i])
-		return sum.toDouble() / a.size
-	}
 }

@@ -27,6 +27,15 @@ class SubtitleFilterTest
 		assertTrue(SubtitleFilter.offCenter(100, 450, 1000))    // left of centre
 	}
 
+	@Test fun change() {
+		val dark = IntArray(128 * 24) { 30 }
+		val shortWord = dark.copyOf().also { for(i in 0 until 6) it[12 * 128 + 60 + i] = 230 } // "Yes." in the middle
+		val noise = dark.copyOf().also { for(i in it.indices step 7) it[i] = 33 }
+		assertTrue(SubtitleFilter.changed(dark, shortWord))
+		assertFalse(SubtitleFilter.changed(dark, noise))
+		assertFalse(SubtitleFilter.changed(dark, dark))
+	}
+
 	@Test fun small() {
 		assertTrue(SubtitleFilter.tooSmall("SAN ANDREAS", 12, 40))
 		assertFalse(SubtitleFilter.tooSmall("Get in the car!", 38, 40))
