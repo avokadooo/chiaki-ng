@@ -42,7 +42,7 @@ class SubtitleTranslator(
 	companion object
 	{
 		private const val TAG = "SubtitleTranslator"
-		var REGION = SubtitleRegion(0.15f, 0.72f, 0.85f, 0.96f)
+		var REGION = SubtitleRegion(0.17f, 0.72f, 0.83f, 0.96f) // the middle two thirds: subtitles are centred
 		private const val TICK_MS = 200L // a phone is fast enough; every tick waited is subtitle delay
 		private const val BUSY_TIMEOUT_MS = 9000L // up to 3 sentences may wait for Claude
 		private const val CHANGE_THRESHOLD = 4.0 // low enough that a short word ("Yes.") appearing counts as a change
@@ -196,6 +196,7 @@ class SubtitleTranslator(
 				val maxHeight = lines.maxOfOrNull { it.boundingBox?.height() ?: 0 } ?: 0
 				val text = lines
 					.filter { !SubtitleFilter.tooSmall(it.text, it.boundingBox?.height() ?: maxHeight, maxHeight) }
+					.filter { l -> l.boundingBox?.let { !SubtitleFilter.offCenter(it.left, it.right, bmp.width) } ?: true }
 					.map { it.text.replace(Regex("\\s+"), " ").trim() }
 					.filter { it.isNotEmpty() && !SubtitleFilter.isNoise(it) && !isStaleLine(it, now) }
 				forgetUnseenLines(now)

@@ -17,6 +17,16 @@ class SubtitleFilterTest
 			assertFalse(s, SubtitleFilter.isNoise(s))
 	}
 
+	@Test fun centred() {
+		// strip 1000 px wide
+		assertFalse(SubtitleFilter.offCenter(300, 700, 1000))   // centred subtitle
+		assertFalse(SubtitleFilter.offCenter(50, 950, 1000))    // long subtitle
+		assertFalse(SubtitleFilter.offCenter(420, 640, 1000))   // short subtitle, a bit off
+		assertTrue(SubtitleFilter.offCenter(0, 200, 1000))      // text in the left corner
+		assertTrue(SubtitleFilter.offCenter(780, 1000, 1000))   // text in the right corner
+		assertTrue(SubtitleFilter.offCenter(100, 450, 1000))    // left of centre
+	}
+
 	@Test fun small() {
 		assertTrue(SubtitleFilter.tooSmall("SAN ANDREAS", 12, 40))
 		assertFalse(SubtitleFilter.tooSmall("Get in the car!", 38, 40))

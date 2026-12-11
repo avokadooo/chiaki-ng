@@ -38,6 +38,17 @@ object SubtitleFilter
 	}
 
 	/**
+	 * Game subtitles are centred; text off to the left or right of the strip (HUD, mini-map labels, signs) is not.
+	 * [left] and [right] are the line's edges in pixels of a strip [stripWidth] wide.
+	 */
+	fun offCenter(left: Int, right: Int, stripWidth: Int): Boolean
+	{
+		if(stripWidth <= 0 || right <= left) return false
+		val center = (left + right) / 2f
+		return kotlin.math.abs(center - stripWidth / 2f) > stripWidth * 0.15f
+	}
+
+	/**
 	 * Lines much smaller than the biggest text in the strip are not subtitles (a plate on a car next to a subtitle).
 	 * [heights] are the line heights in pixels, in the same order as the lines.
 	 */
