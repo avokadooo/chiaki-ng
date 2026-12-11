@@ -40,6 +40,9 @@ class ClaudeTranslator(apiKey: String)
 			"- Write natural spoken Israeli Hebrew, the way a good Hebrew subtitler would, not a literal translation.\n" +
 			"- Understand slang, idioms and profanity and render their meaning and tone in Hebrew street language " +
 			"(\"bro\" -> \"אחי\", \"we're screwed\" -> \"אנחנו גמורים\", \"no way\" -> \"אין מצב\").\n" +
+			"- Curses as Israelis say them, not literally: \"fuck!\"/\"shit!\" -> \"שיט!\", \"what the fuck\" -> \"מה לעזאזל\", " +
+			"\"fuck you\" -> \"לך תזדיין\", \"son of a bitch\" -> \"בן זונה\", \"asshole\" -> \"מניאק\".\n" +
+			"- Spanish words keep their Spanish flavour (\"señorita\" -> \"סניוריטה\", \"amigo\" -> \"אמיגו\").\n" +
 			"- Keep names of people, places, cars and brands in their usual form (Hebrew letters for people's names is fine).\n" +
 			"- The text comes from OCR and may contain small errors: translate what was most likely meant.\n" +
 			"- Translate only the line marked LINE. The earlier lines are context only.\n" +

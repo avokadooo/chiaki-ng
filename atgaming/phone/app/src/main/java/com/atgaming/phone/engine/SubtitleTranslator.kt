@@ -349,9 +349,32 @@ class SubtitleTranslator(
 
 	private fun translateLocal(sentence: String, callback: (String?) -> Unit)
 	{
-		val input = if(slangEnabled) SlangDictionary.normalize(sentence) else sentence
-		translator.translate(input)
-			.addOnSuccessListener(workExecutor) { tr -> callback(SlangDictionary.fixHebrew(tr, slangEnabled)) }
+		if(!slangEnabled)
+		{
+			translatePiece(sentence) { tr -> callback(tr?.let { SlangDictionary.fixHebrew(it, false) }) }
+			return
+		}
+		// curses and Spanish words get their fixed Hebrew; only the English around them goes to the translator
+		val pieces = SlangDictionary.pieces(SlangDictionary.normalize(sentence))
+		val done = ArrayList<String>()
+		fun next(i: Int)
+		{
+			if(i >= pieces.size) { callback(SlangDictionary.fixHebrew(SlangDictionary.joinPieces(done), true)); return }
+			val p = pieces[i]
+			when
+			{
+				p.hebrew != null -> { done.add(p.hebrew); next(i + 1) }
+				!SlangDictionary.hasWords(p.english!!) -> { done.add(p.english.trim()); next(i + 1) }
+				else -> translatePiece(p.english.trim()) { tr -> if(tr == null) callback(null) else { done.add(tr); next(i + 1) } }
+			}
+		}
+		next(0)
+	}
+
+	private fun translatePiece(text: String, callback: (String?) -> Unit)
+	{
+		translator.translate(text)
+			.addOnSuccessListener(workExecutor) { tr -> callback(tr) }
 			.addOnFailureListener(workExecutor) {
 				Log.w(TAG, "Translate failed", it)
 				lastError = "translate: ${it.message}"
