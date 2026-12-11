@@ -158,8 +158,9 @@ class PlayStationActivity : AppCompatActivity()
 		}
 
 		val others = hosts.filter { macOf(it) !in linkedMacs && it.hostAddr != null }
-		ui.section(getString(R.string.ps_section_found))
-		if(others.isEmpty()) ui.spinner(getString(R.string.ps_searching))
+		// with a linked console there is nothing to wait for: show this section only when another console turns up
+		if(linked.isEmpty() || others.isNotEmpty()) ui.section(getString(R.string.ps_section_found))
+		if(linked.isEmpty() && others.isEmpty()) ui.spinner(getString(R.string.ps_searching))
 		for(h in others)
 		{
 			ui.choice(R.drawable.ic_gamepad, h.hostName ?: "PlayStation", (if(h.isPS5) "PS5" else "PS4") + " · " + h.hostAddr,
