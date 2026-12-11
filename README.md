@@ -6,6 +6,7 @@ Every version stays downloadable from its own commit:
 
 | Version | What changed | Code commit (branch `subtitles`) | Direct download |
 | --- | --- | --- | --- |
+| v15 | Licence plates ignored better ("6 EEK 572", "SAN ANDREAS"); subtitle position: 5 presets in the console menu and settings, default lower (6 %) | 60b10dfe | https://github.com/avokadooo/chiaki-ng/raw/cccf5290/chiaki-he.apk |
 | v14 | A subtitle typed out letter by letter is translated in full (no half sentences left on screen) | c1c000d4 | https://github.com/avokadooo/chiaki-ng/raw/438337ee/chiaki-he.apk |
 | v13 | Curses and Spanish words in Israeli Hebrew (שיט, מה לעזאזל, בן זונה, סניוריטה) instead of literal translations | 9268f043 | https://github.com/avokadooo/chiaki-ng/raw/4216815d/chiaki-he.apk |
 | v12 | Console pairing: "Get Account ID" button: QR code to a page on the phone (Sony sign-in there, paste the final address) or type the code on the TV; the Account ID is saved right away and refilled | f5e1d4a5 | https://github.com/avokadooo/chiaki-ng/raw/398cda56/chiaki-he.apk |
