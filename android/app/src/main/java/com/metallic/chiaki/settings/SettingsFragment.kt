@@ -54,6 +54,7 @@ class DataStore(val preferences: Preferences): PreferenceDataStore()
 		preferences.codecKey -> preferences.codec.value
 		// the subtitle settings were missing here, so the settings screen never saved them
 		preferences.subtitleSizeKey -> preferences.subtitleSizeSp.toString()
+		preferences.subtitleBottomKey -> preferences.subtitleBottomPercent.toString()
 		preferences.translationEngineKey -> preferences.translationEngine
 		preferences.claudeApiKeyKey -> preferences.claudeApiKey
 		else -> defValue
@@ -80,6 +81,7 @@ class DataStore(val preferences: Preferences): PreferenceDataStore()
 				preferences.codec = codec
 			}
 			preferences.subtitleSizeKey -> value?.toIntOrNull()?.let { preferences.subtitleSizeSp = it }
+			preferences.subtitleBottomKey -> value?.toIntOrNull()?.let { preferences.subtitleBottomPercent = it }
 			preferences.translationEngineKey -> preferences.translationEngine = value ?: "local"
 			preferences.claudeApiKeyKey -> preferences.claudeApiKey = value ?: ""
 		}

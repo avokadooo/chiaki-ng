@@ -119,6 +119,10 @@ class StreamActivity : AppCompatActivity()
 		//viewModel.session.attachToTextureView(textureView)
 		viewModel.session.attachToSurfaceView(binding.surfaceView)
 		binding.subtitleView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Preferences(this).subtitleSizeSp.toFloat())
+		(binding.subtitleView.layoutParams as? android.widget.FrameLayout.LayoutParams)?.let {
+			it.bottomMargin = resources.displayMetrics.heightPixels * Preferences(this).subtitleBottomPercent / 100
+			binding.subtitleView.layoutParams = it
+		}
 		subtitleTranslator = SubtitleTranslator(
 			SurfaceViewFrameSource(binding.surfaceView, connectInfo.videoProfile.width, connectInfo.videoProfile.height),
 			binding.subtitleView, null, ClaudeTranslator.fromPreferences(Preferences(this)), Preferences(this).slangEnabled)
@@ -163,6 +167,10 @@ class StreamActivity : AppCompatActivity()
 		super.onResume()
 		hideSystemUI()
 		binding.subtitleView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, Preferences(this).subtitleSizeSp.toFloat())
+		(binding.subtitleView.layoutParams as? android.widget.FrameLayout.LayoutParams)?.let {
+			it.bottomMargin = resources.displayMetrics.heightPixels * Preferences(this).subtitleBottomPercent / 100
+			binding.subtitleView.layoutParams = it
+		}
 		viewModel.session.resume()
 		subtitleTranslator?.start()
 	}

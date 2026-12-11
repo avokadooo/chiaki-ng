@@ -189,6 +189,7 @@ class MainActivity : AppCompatActivity()
 			getString(if(hdmiRunning) R.string.host_action_hdmi_stop else R.string.host_action_hdmi) to { hdmiSubtitles(host) },
 			getString(R.string.host_action_stream) to { streamInApp(host) },
 			getString(R.string.host_action_subtitle_size) to { chooseSubtitleSize() },
+			getString(R.string.host_action_subtitle_bottom) to { chooseSubtitleBottom() },
 			getString(R.string.host_action_wakeup) to { wakeupHost(host) },
 			getString(R.string.host_action_reregister) to { startRegistration(host) },
 			getString(R.string.host_action_unregister) to { unregister(host) })
@@ -269,6 +270,22 @@ class MainActivity : AppCompatActivity()
 			.setTitle(R.string.subtitle_size_title)
 			.setSingleChoiceItems(names, current) { dialog, which ->
 				prefs.subtitleSizeSp = values[which]
+				dialog.dismiss()
+			}
+			.setNegativeButton(R.string.at_cancel) { _, _ -> }
+			.showRtl()
+	}
+
+	private fun chooseSubtitleBottom()
+	{
+		val prefs = Preferences(this)
+		val names = resources.getStringArray(R.array.subtitle_bottom_names)
+		val values = resources.getStringArray(R.array.subtitle_bottom_values).map { it.toInt() }
+		val current = values.indexOf(prefs.subtitleBottomPercent).coerceAtLeast(0)
+		MaterialAlertDialogBuilder(this)
+			.setTitle(R.string.subtitle_bottom_title)
+			.setSingleChoiceItems(names, current) { dialog, which ->
+				prefs.subtitleBottomPercent = values[which]
 				dialog.dismiss()
 			}
 			.setNegativeButton(R.string.at_cancel) { _, _ -> }

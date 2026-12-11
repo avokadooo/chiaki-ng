@@ -105,6 +105,12 @@ class Preferences(context: Context)
 		get() = sharedPreferences.getString(subtitleSizeKey, "26")?.toIntOrNull() ?: 26
 		set(value) { sharedPreferences.edit().putString(subtitleSizeKey, value.toString()).commit() }
 
+	val subtitleBottomKey get() = resources.getString(R.string.preferences_subtitle_bottom_key)
+	/** Distance of the subtitles from the bottom of the screen, % of its height. */
+	var subtitleBottomPercent: Int
+		get() = sharedPreferences.getString(subtitleBottomKey, "6")?.toIntOrNull() ?: 6
+		set(value) { sharedPreferences.edit().putString(subtitleBottomKey, value.toString()).commit() }
+
 	val translationEngineKey get() = resources.getString(R.string.preferences_translation_engine_key)
 	/** "local" (on-device + slang dictionary) or "claude" (needs [claudeApiKey]). */
 	var translationEngine: String

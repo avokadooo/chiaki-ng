@@ -90,6 +90,17 @@ class HdmiSubtitleService : Service()
 			subtitleTextView?.post {
 				subtitleTextView?.setTextSize(TypedValue.COMPLEX_UNIT_SP, Preferences(this).subtitleSizeSp.toFloat())
 			}
+		if(key == getString(R.string.preferences_subtitle_bottom_key))
+			subtitleTextView?.post { subtitleTextView?.let { applySubtitleBottom(it) } }
+	}
+
+	private fun subtitleBottomPx() = resources.displayMetrics.heightPixels * Preferences(this).subtitleBottomPercent / 100
+
+	private fun applySubtitleBottom(view: View)
+	{
+		val lp = view.layoutParams as? FrameLayout.LayoutParams ?: return
+		lp.bottomMargin = subtitleBottomPx()
+		view.layoutParams = lp
 	}
 
 	override fun onBind(intent: Intent?): IBinder? = null
@@ -177,7 +188,7 @@ class HdmiSubtitleService : Service()
 			Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
 			marginStart = dp(120f)
 			marginEnd = dp(120f)
-			bottomMargin = dp(60f)
+			bottomMargin = subtitleBottomPx()
 		})
 
 		// Diagnostics line (top-left, small): frames, brightness, what OCR read.

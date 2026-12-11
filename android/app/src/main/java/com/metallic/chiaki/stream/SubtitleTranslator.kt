@@ -192,10 +192,12 @@ class SubtitleTranslator(
 		recognizer.process(InputImage.fromBitmap(bmp, 0))
 			.addOnSuccessListener(workExecutor) { result ->
 				val now = SystemClock.elapsedRealtime()
-				val text = result.textBlocks.flatMap { it.lines }
-					.sortedBy { it.boundingBox?.top ?: 0 }
+				val lines = result.textBlocks.flatMap { it.lines }.sortedBy { it.boundingBox?.top ?: 0 }
+				val maxHeight = lines.maxOfOrNull { it.boundingBox?.height() ?: 0 } ?: 0
+				val text = lines
+					.filter { !SubtitleFilter.tooSmall(it.text, it.boundingBox?.height() ?: maxHeight, maxHeight) }
 					.map { it.text.replace(Regex("\\s+"), " ").trim() }
-					.filter { it.isNotEmpty() && !looksLikePlate(it) && !isStaleLine(it, now) }
+					.filter { it.isNotEmpty() && !SubtitleFilter.isNoise(it) && !isStaleLine(it, now) }
 				forgetUnseenLines(now)
 				lastOcr = text.joinToString(" | ")
 				onOcrLines(text)
@@ -435,19 +437,6 @@ class SubtitleTranslator(
 			"EN: ${lastOcr.take(60)}\nHE: ${lastTranslation.take(60)}" +
 			(if(lastError.isNotEmpty()) "\nERR: ${lastError.take(80)}" else "")
 		mainHandler.post { view.text = line }
-	}
-
-	/** Licence plates and similar HUD codes: short, no real words, letters mixed with digits ("8LOK542", "GTA 6X"). */
-	private fun looksLikePlate(line: String): Boolean
-	{
-		val tokens = line.split(' ').filter { it.isNotEmpty() }
-		if(tokens.size > 3) return false
-		val compact = tokens.joinToString("")
-		if(compact.length > 10) return false
-		val hasDigit = compact.any { it.isDigit() }
-		val hasLetter = compact.any { it.isLetter() }
-		val mixedToken = tokens.any { t -> t.any { it.isDigit() } && t.any { it.isLetter() } }
-		return hasDigit && hasLetter && mixedToken
 	}
 
 	// Lines that stay on screen for a long time are not dialogue (plates, signs, HUD): drop them.

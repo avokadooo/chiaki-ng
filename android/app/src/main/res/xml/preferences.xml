@@ -13,6 +13,13 @@
             app:defaultValue="26"
             app:useSimpleSummaryProvider="true" />
         <ListPreference
+            app:key="@string/preferences_subtitle_bottom_key"
+            app:title="@string/subtitle_bottom_title"
+            app:entries="@array/subtitle_bottom_names"
+            app:entryValues="@array/subtitle_bottom_values"
+            app:defaultValue="6"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference
             app:key="@string/preferences_translation_engine_key"
             app:title="@string/translation_engine_title"
             app:entries="@array/translation_engine_names"
