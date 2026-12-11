@@ -22,10 +22,10 @@ that removes the console pairing and the translation model (both come back after
 
 ## AT-gaming (new, separate system: Xbox + PlayStation, Samsung + Android TV)
 
-Separate from the app above (different package, installs side by side). Code: branch `at-gaming-phone`, folder `atgaming/` (commit b08637d0).
+Separate from the app above (different package, installs side by side). Code: branch `at-gaming-phone`, folder `atgaming/` (commit c8e26b77).
 
 | File | What | Download |
 | --- | --- | --- |
-| Phone app | AT-gaming phone: setup wizard, installs the TV app on Samsung from the phone (no PC), guides the Android TV install, Xbox and PlayStation (PS5/PS4) Remote Play, OCR + translation, subtitles to the TV over Wi-Fi | https://github.com/avokadooo/chiaki-ng/raw/apk/at-gaming-phone.apk |
+| Phone app | AT-gaming phone: setup wizard, installs the TV app on Samsung from the phone (no PC), guides the Android TV install, Xbox and PlayStation (PS5/PS4) Remote Play, OCR + translation (curses and Spanish words in Israeli Hebrew: שיט, מה לעזאזל, סניוריטה), subtitles to the TV over Wi-Fi | https://github.com/avokadooo/chiaki-ng/raw/apk/at-gaming-phone.apk |
 | TV app | AT-gaming Samsung TV (Tizen): HDMI picture + subtitles. Normally installed from the phone app; this zip is only for installing from a Windows PC | https://github.com/avokadooo/chiaki-ng/raw/apk/at-gaming-samsung-tv.zip |
 | Android TV app | AT-gaming TV for Android TV / Google TV (Sony, TCL, Hisense, Philips…): HDMI picture + subtitles, or subtitles over the TV's own player. Normally installed on the TV with Downloader from `<phone-ip>:47820/tv` | https://github.com/avokadooo/chiaki-ng/raw/apk/at-gaming-android-tv.apk |
