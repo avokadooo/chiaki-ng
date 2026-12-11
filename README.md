@@ -6,6 +6,7 @@ Every version stays downloadable from its own commit:
 
 | Version | What changed | Code commit (branch `subtitles`) | Direct download |
 | --- | --- | --- | --- |
+| v17 | Subtitles that fade in are no longer missed or late; better street translation (מה קורה, לוזרים, תירגע, עוף מפה...), no more "ללא שם:" | c1c22368 | https://github.com/avokadooo/chiaki-ng/raw/24e26c63/chiaki-he.apk |
 | v16 | Reads only centred subtitle lines: text at the bottom left / right (HUD, signs) is ignored | a36a5691 | https://github.com/avokadooo/chiaki-ng/raw/85b257d7/chiaki-he.apk |
 | v15 | Licence plates ignored better ("6 EEK 572", "SAN ANDREAS"); subtitle position: 5 presets in the console menu and settings, default lower (6 %) | 60b10dfe | https://github.com/avokadooo/chiaki-ng/raw/cccf5290/chiaki-he.apk |
 | v14 | A subtitle typed out letter by letter is translated in full (no half sentences left on screen) | c1c000d4 | https://github.com/avokadooo/chiaki-ng/raw/438337ee/chiaki-he.apk |
