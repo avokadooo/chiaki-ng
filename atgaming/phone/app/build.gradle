@@ -15,8 +15,8 @@ android {
         applicationId 'com.atgaming.phone'
         minSdk 24
         targetSdk 35
-        versionCode 2
-        versionName '1.2'
+        versionCode 3
+        versionName '1.3'
         // phones only (arm); `-Pabis=x86` builds for the emulator
         // PlayStation Remote Play: the chiaki library (C) from the root of this repository
         externalNativeBuild {
