@@ -280,6 +280,67 @@ object SlangDictionary
 		"hola" to "הולה",
 	)
 
+	/**
+	 * When a fixed phrase sits INSIDE a sentence ("You son of a bitch!", "Shut the fuck up and step up."), cutting there
+	 * would translate the rest without its context. Then the phrase is softened in English instead, and the whole
+	 * sentence goes to the translator in one piece. Phrases missing here (Spanish, "losers") are always cut.
+	 * An empty value drops the word.
+	 */
+	private val SOFT_ENGLISH = mapOf(
+		"shut the fuck up" to "shut up",
+		"get the fuck out" to "get out",
+		"get the hell out" to "get out",
+		"let's fucking go" to "let's go",
+		"lets fucking go" to "let's go",
+		"what the fuck" to "what the hell",
+		"who the fuck" to "who the hell",
+		"where the fuck" to "where the hell",
+		"why the fuck" to "why the hell",
+		"how the fuck" to "how the hell",
+		"the fuck" to "the hell",
+		"for fuck's sake" to "for god's sake",
+		"for fucks sake" to "for god's sake",
+		"fuck you" to "screw you",
+		"fuck off" to "get lost",
+		"fuck this" to "forget this",
+		"fuck that" to "forget that",
+		"fuck it" to "forget it",
+		"fucked up" to "messed up",
+		"we're fucked" to "we're finished",
+		"we are fucked" to "we are finished",
+		"i'm fucked" to "I'm finished",
+		"i am fucked" to "I am finished",
+		"you're fucked" to "you're finished",
+		"you are fucked" to "you are finished",
+		"motherfucking" to "",
+		"motherfuckers" to "bastards",
+		"motherfucker" to "bastard",
+		"mothafucka" to "bastard",
+		"fuckers" to "jerks",
+		"fucker" to "jerk",
+		"fucking" to "",
+		"fuckin" to "",
+		"fucked" to "screwed",
+		"fuck" to "",
+		"piece of shit" to "piece of garbage",
+		"bullshit" to "nonsense",
+		"shitty" to "lousy",
+		"shithead" to "idiot",
+		"shit" to "crap",
+		"goddammit" to "", "goddamnit" to "", "god damn it" to "", "goddamn" to "", "god damn" to "",
+		"damn it" to "", "dammit" to "", "damn" to "",
+		"bloody hell" to "",
+		"son of a bitch" to "bastard",
+		"sons of bitches" to "bastards",
+		"assholes" to "jerks",
+		"asshole" to "jerk",
+		"dumbass" to "idiot",
+		"jackass" to "idiot",
+		"dickhead" to "jerk",
+		"chill out" to "calm down",
+		"whoa" to "wow",
+	)
+
 	private val FIXED_RE = Regex(
 		FIXED_HEBREW.keys.sortedByDescending { it.length }.joinToString("|", "(?<![\\w'])(?:", ")(?![\\w'])") { Regex.escape(it) },
 		RegexOption.IGNORE_CASE)
@@ -298,7 +359,21 @@ object SlangDictionary
 	private val OUTTA = Regex("(?<![\\w'])(beat|kick|knock|scare|slap|whoop|smack)\\s+the\\s+(?:fuck|hell|shit|crap)\\s+(?:outta|out of)\\s+", RegexOption.IGNORE_CASE)
 	private val THAT_SHIT = Regex("(?<![\\w'])(this|that)\\s+shit(?![\\w'])", RegexOption.IGNORE_CASE)
 
-	/** Cuts an (already normalized) sentence around the fixed Hebrew words. One English piece when there are none. */
+	private const val CLAUSE_EDGE = ",.!?:;…\"“”()-–—"
+
+	/** Whether the phrase at [start, end) stands as its own clause: sentence edge or punctuation on both sides. */
+	private fun standsAlone(text: String, start: Int, end: Int): Boolean
+	{
+		val before = text.substring(0, start).trimEnd()
+		val after = text.substring(end).trimStart()
+		return (before.isEmpty() || before.last() in CLAUSE_EDGE) && (after.isEmpty() || after.first() in CLAUSE_EDGE)
+	}
+
+	/**
+	 * Cuts an (already normalized) sentence around the fixed Hebrew words that stand as their own clause
+	 * ("Oh shit, the cops are here!"). Inside a clause they are softened in English instead, so the sentence
+	 * stays whole. One English piece when nothing is cut.
+	 */
 	fun pieces(sentence: String): List<Piece>
 	{
 		var text = OUTTA.replace(sentence) { it.groupValues[1] + " " }
@@ -306,15 +381,38 @@ object SlangDictionary
 		// only inside a sentence: a sentence that starts with "Fucking idiot!" keeps its curse
 		text = INTENSIFIER.replace(text) { m -> if(m.range.first == 0) m.value else "" }
 		val out = ArrayList<Piece>()
+		val english = StringBuilder()
 		var at = 0
 		for(m in FIXED_RE.findAll(text))
 		{
-			if(m.range.first > at) out.add(Piece(text.substring(at, m.range.first), null))
-			out.add(Piece(null, FIXED_HEBREW[m.value.lowercase()] ?: FIXED_HEBREW.entries.first { it.key.equals(m.value, true) }.value))
+			english.append(text, at, m.range.first)
 			at = m.range.last + 1
+			val key = m.value.lowercase()
+			val soft = SOFT_ENGLISH[key]
+			if(soft != null && !standsAlone(text, m.range.first, m.range.last + 1))
+			{
+				english.append(if(english.isBlank() && soft.isNotEmpty()) matchCase(m.value, soft) else soft)
+				continue
+			}
+			if(english.isNotEmpty()) out.add(Piece(tidy(english.toString(), out.isEmpty()), null))
+			english.setLength(0)
+			out.add(Piece(null, FIXED_HEBREW[key] ?: FIXED_HEBREW.entries.first { it.key.equals(m.value, true) }.value))
 		}
-		if(at < text.length) out.add(Piece(text.substring(at), null))
+		english.append(text.substring(at))
+		if(english.isNotEmpty()) out.add(Piece(tidy(english.toString(), out.isEmpty()), null))
 		return out
+	}
+
+	/** Spaces left by a dropped word; a sentence that now starts in lower case gets its capital back. */
+	private fun tidy(s: String, sentenceStart: Boolean): String
+	{
+		var t = s.replace(Regex(" {2,}"), " ").replace(Regex(" +([,.!?:;…])"), "$1")
+		if(sentenceStart)
+		{
+			t = t.trimStart()
+			if(t.firstOrNull()?.isLowerCase() == true) t = t.replaceFirstChar { it.uppercaseChar() }
+		}
+		return t
 	}
 
 	/** Joins translated pieces: one space between them, none before punctuation. */

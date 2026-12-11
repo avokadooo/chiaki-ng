@@ -12,16 +12,18 @@ class SlangDictionaryTest
 	@Test fun curses() {
 		assertEquals("שיט[!]", cut("Fuck!"))
 		assertEquals("אוי שיט[, the police are here!]", cut("Oh shit, the cops are here!"))
-		assertEquals("מה לעזאזל[ are you doing?]", cut("What the fuck are you doing?"))
+		assertEquals("[What the hell are you doing?]", cut("What the fuck are you doing?"))
 		assertEquals("[Get in the car!]", cut("Get in the fucking car!"))
 		assertEquals("[It's cold out here.]", cut("It's fucking cold out here."))
-		assertEquals("פאקינג[ idiot!]", cut("Fucking idiot!"))
+		assertEquals("[Idiot!]", cut("Fucking idiot!"))
 		assertEquals("לך תזדיין[, man.]", cut("Fuck you, man."))
-		assertEquals("[You ]בן זונה[!]", cut("You son of a bitch!"))
-		assertEquals("[You ]בן זונה[!]", cut("You motherfucker!"))
+		assertEquals("[You bastard!]", cut("You son of a bitch!"))
+		assertEquals("[You bastard!]", cut("You motherfucker!"))
+		assertEquals("בן זונה[!]", cut("Son of a bitch!"))
 		assertEquals("לעזאזל[, I missed.]", cut("Damn, I missed."))
 		assertEquals("לעזאזל[!]", cut("Goddammit!"))
-		assertEquals("[That's ]שטויות[.]", cut("That's bullshit."))
+		assertEquals("[That's nonsense.]", cut("That's bullshit."))
+		assertEquals("שטויות[!]", cut("Bullshit!"))
 	}
 
 	@Test fun fromTheVideo() {
@@ -30,11 +32,12 @@ class SlangDictionaryTest
 		assertEquals("ויאללה, זזים[!]", cut("And away we go!"))
 		assertEquals("מה קורה[, brother?]", cut("What's good, bro?"))
 		assertEquals("[So let's go!]", cut("So let's fucking go!"))
-		assertEquals("סתום כבר את הפה[ and step up.]", cut("Shut the fuck up and step up."))
+		assertEquals("[Shut up and step up.]", cut("Shut the fuck up and step up."))
+		assertEquals("סתום כבר את הפה[!]", cut("Shut the fuck up!"))
 		assertEquals("וואו[. ]תירגע[.]", cut("Whoa. Chill out."))
 		assertEquals("[No this is not even fair on you, brother, I'd beat you.]", cut("Nah this ain't even fair on you, bro, I'd beat the fuck outta you."))
 		assertEquals("לעזאזל עם זה[.]", cut("Hell with it."))
-		assertEquals("פאקינג[ say something!]", cut("Fucking say something!"))
+		assertEquals("[Say something!]", cut("Fucking say something!"))
 	}
 
 	@Test fun untitled() {
