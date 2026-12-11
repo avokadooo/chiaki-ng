@@ -6,6 +6,7 @@ Every version stays downloadable from its own commit:
 
 | Version | What changed | Code commit (branch `subtitles`) | Direct download |
 | --- | --- | --- | --- |
+| v14 | A subtitle typed out letter by letter is translated in full (no half sentences left on screen) | c1c000d4 | https://github.com/avokadooo/chiaki-ng/raw/438337ee/chiaki-he.apk |
 | v13 | Curses and Spanish words in Israeli Hebrew (שיט, מה לעזאזל, בן זונה, סניוריטה) instead of literal translations | 9268f043 | https://github.com/avokadooo/chiaki-ng/raw/4216815d/chiaki-he.apk |
 | v12 | Console pairing: "Get Account ID" button: QR code to a page on the phone (Sony sign-in there, paste the final address) or type the code on the TV; the Account ID is saved right away and refilled | f5e1d4a5 | https://github.com/avokadooo/chiaki-ng/raw/398cda56/chiaki-he.apk |
 | v11 | AT-gaming: new name, icon and dark TV home screen (quick-start tiles, console cards, "subtitles running" chip), Hebrew right-to-left everywhere, faster subtitle start | d33b1af7 | https://github.com/avokadooo/chiaki-ng/raw/452d4db8/chiaki-he.apk |
