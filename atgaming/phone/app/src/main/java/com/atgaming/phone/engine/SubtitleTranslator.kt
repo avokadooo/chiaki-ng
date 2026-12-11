@@ -43,10 +43,10 @@ class SubtitleTranslator(
 	{
 		private const val TAG = "SubtitleTranslator"
 		var REGION = SubtitleRegion(0.15f, 0.72f, 0.85f, 0.96f)
-		private const val TICK_MS = 350L
+		private const val TICK_MS = 200L // a phone is fast enough; every tick waited is subtitle delay
 		private const val BUSY_TIMEOUT_MS = 9000L // up to 3 sentences may wait for Claude
 		private const val CHANGE_THRESHOLD = 4.0 // low enough that a short word ("Yes.") appearing counts as a change
-		private const val EMPTY_TICKS_TO_HIDE = 3
+		private const val EMPTY_TICKS_TO_HIDE = 5 // about 1 s, as before
 		private const val SIMILARITY_SKIP = 0.85
 		private const val STALE_LINE_MS = 12000L // a dialogue line is rarely on screen longer
 		private const val LINE_FORGET_MS = 3000L
@@ -228,7 +228,7 @@ class SubtitleTranslator(
 			return
 		}
 		emptyTicks = 0
-		if(similarity(normalize(text), normalize(lastSource)) >= SIMILARITY_SKIP)
+		if(sameText(normalize(text), normalize(lastSource)))
 		{
 			busy = false
 			return
@@ -270,7 +270,7 @@ class SubtitleTranslator(
 		for(i in recentSentences.indices.reversed())
 		{
 			val (src, tr) = recentSentences[i]
-			if(similarity(n, src) >= SIMILARITY_SKIP) return tr
+			if(sameText(n, src)) return tr
 		}
 		return null
 	}
@@ -470,6 +470,12 @@ class SubtitleTranslator(
 		if(!t.contains(' ') && letters > 14) return false // one long "word" = OCR noise, not speech
 		return true
 	}
+
+	/**
+	 * The same text read again (OCR noise), not a line that grew: a subtitle typed out letter by letter
+	 * ("I told you not" -> "I told you not to go.") must be translated again in full, not shown half.
+	 */
+	private fun sameText(now: String, before: String) = now.length <= before.length + 2 && similarity(now, before) >= SIMILARITY_SKIP
 
 	private fun normalize(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
 
