@@ -34,6 +34,10 @@
         <EditTextPreference
             app:key="@string/preferences_claude_api_key_key"
             app:title="@string/claude_api_key_title" />
+        <Preference
+            app:key="claude_key_from_phone"
+            app:title="@string/claude_key_from_phone_title"
+            app:summary="@string/claude_key_from_phone_summary" />
         <SwitchPreference
             app:key="@string/preferences_subtitle_debug_key"
             app:title="@string/subtitle_debug_title"

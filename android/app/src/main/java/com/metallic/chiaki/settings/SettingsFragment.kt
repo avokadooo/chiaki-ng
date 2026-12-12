@@ -95,6 +95,16 @@ class SettingsFragment: PreferenceFragmentCompat(), TitleFragment
 		private const val PICK_SETTINGS_JSON_REQUEST = 1
 	}
 
+	// back from the phone key screen: show the new key state and engine
+	override fun onResume()
+	{
+		super.onResume()
+		val ctx = context ?: return
+		val prefs = Preferences(ctx)
+		preferenceScreen?.findPreference<ListPreference>(getString(R.string.preferences_translation_engine_key))?.value = prefs.translationEngine
+		preferenceScreen?.findPreference<EditTextPreference>(getString(R.string.preferences_claude_api_key_key))?.text = prefs.claudeApiKey
+	}
+
 	override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?)
 	{
 		val context = context ?: return
@@ -126,6 +136,11 @@ class SettingsFragment: PreferenceFragmentCompat(), TitleFragment
 				editText.setText(preferences.claudeApiKey)
 				editText.hint = "sk-ant-…"
 			}
+		}
+
+		preferenceScreen.findPreference<Preference>("claude_key_from_phone")?.setOnPreferenceClickListener {
+			startActivity(android.content.Intent(requireContext(), ClaudeKeyActivity::class.java))
+			true
 		}
 
 		val bitratePreference = preferenceScreen.findPreference<EditTextPreference>(getString(R.string.preferences_bitrate_key))

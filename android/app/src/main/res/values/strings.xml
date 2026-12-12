@@ -202,6 +202,8 @@
     <string name="preferences_claude_api_key_key">claude_api_key</string>
     <string name="claude_api_key_title">מפתח Claude (API key)</string>
     <string name="claude_api_key_set">מוגדר ✓</string>
+    <string name="claude_key_from_phone_title">📱 הדבקת המפתח מהטלפון (ברקוד)</string>
+    <string name="claude_key_from_phone_summary">סורקים ברקוד ומדביקים בטלפון, בלי להקליד עם השלט</string>
     <string name="claude_api_key_missing">לא מוגדר – מתחיל ב-sk-ant-…</string>
     <string name="preferences_subtitle_debug_key">subtitle_debug</string>
     <string name="subtitle_debug_title">שורת אבחון לכתוביות</string>

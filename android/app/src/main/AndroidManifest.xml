@@ -69,6 +69,10 @@
         </service>
 
         <activity
+            android:name=".settings.ClaudeKeyActivity"
+            android:theme="@style/MageTheme"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize"/>
+        <activity
             android:name=".regist.PsnAccountActivity"
             android:theme="@style/MageTheme"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
