@@ -396,15 +396,26 @@ class SubtitleTranslator(
 		{
 			val tr = done.joinToString("\n")
 			lastTranslation = tr.replace('\n', ' ')
-			if(lastSource == source) showText(tr)
+			if(lastSource == source)
+			{
+				showText(tr)
+				if(tr.isNotEmpty()) markShown(shownSentences)
+			}
 			busy = false
 			return
 		}
+		if(index == 0) shownSentences.clear()
 		val sentence = sentences[index]
+		// a line that comes back after it was shown (a mission objective under our own subtitle): not again
+		if(isRepeat(sentence))
+		{
+			translateAll(sentences, index + 1, done, source)
+			return
+		}
 		val cached = cachedTranslation(sentence)
 		if(cached != null)
 		{
-			done.add(cached)
+			if(cached.isNotEmpty()) { done.add(cached); shownSentences.add(sentence) }
 			translateAll(sentences, index + 1, done, source)
 			return
 		}
@@ -414,16 +425,24 @@ class SubtitleTranslator(
 				busy = false
 				return@translateOne
 			}
-			remember(sentence, tr)
-			done.add(tr)
+			remember(sentence, tr) // "" too: a garbled line is not sent to Claude again
+			if(tr.isNotEmpty()) { done.add(tr); shownSentences.add(sentence) }
 			translateAll(sentences, index + 1, done, source)
 		}
 	}
 	@Volatile private var shownSince = 0L
 
+	// sentences in the subtitle being built now, and the memory of what was already shown
+	private val shownSentences = ArrayList<String>()
+	private val shown = ShownMemory()
+
+	private fun markShown(sentences: List<String>) = shown.shown(sentences, SystemClock.elapsedRealtime())
+	private fun isRepeat(sentence: String) = shown.isRepeat(sentence, SystemClock.elapsedRealtime())
+
 	fun showText(text: String?)
 	{
 		shownSince = if(text.isNullOrBlank()) 0L else SystemClock.elapsedRealtime()
+		shown.cleared()
 		mainHandler.post {
 			if(text.isNullOrBlank())
 				subtitleView.visibility = View.GONE
@@ -482,26 +501,7 @@ class SubtitleTranslator(
 
 	private fun normalize(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
 
-	private fun similarity(a: String, b: String): Double
-	{
-		if(a.isEmpty() && b.isEmpty()) return 1.0
-		if(a.isEmpty() || b.isEmpty()) return 0.0
-		var prev = IntArray(b.length + 1) { it }
-		var cur = IntArray(b.length + 1)
-		for(i in 1..a.length)
-		{
-			cur[0] = i
-			for(j in 1..b.length)
-			{
-				val cost = if(a[i - 1] == b[j - 1]) 0 else 1
-				cur[j] = min(min(cur[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost)
-			}
-			val t = prev
-			prev = cur
-			cur = t
-		}
-		return 1.0 - prev[b.length].toDouble() / max(a.length, b.length)
-	}
+	private fun similarity(a: String, b: String) = SubtitleFilter.similarity(a, b)
 
 	private fun fingerprint(bmp: Bitmap): IntArray
 	{

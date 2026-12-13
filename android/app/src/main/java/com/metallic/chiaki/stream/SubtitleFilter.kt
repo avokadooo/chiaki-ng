@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-AGPL-3.0-only-OpenSSL
 package com.metallic.chiaki.stream
 
+import kotlin.math.max
+import kotlin.math.min
+
 /**
  * Text in the subtitle strip that is not dialogue: licence plates ("6EEK572", "6 EEK 572", "SAN ANDREAS"),
  * HUD numbers and signs. Pure logic, so it can be tested without a device.
@@ -73,4 +76,72 @@ object SubtitleFilter
 	 */
 	fun tooSmall(line: String, height: Int, maxHeight: Int): Boolean =
 		maxHeight > 0 && height < maxHeight * 0.55f && line.trim().length <= 14
+
+	/**
+	 * Claude's reply is shown only when it is a Hebrew subtitle: not "SKIP", not a note about garbled OCR,
+	 * not mostly English and not much longer than the English line.
+	 */
+	fun acceptTranslation(he: String, en: String): Boolean
+	{
+		val t = he.trim()
+		if(t.isEmpty() || t.contains("SKIP") || t.contains("OCR", ignoreCase = true)) return false
+		val hebrew = t.count { it in '\u05D0'..'\u05EA' }
+		val latin = t.count { it in 'a'..'z' || it in 'A'..'Z' }
+		if(hebrew == 0 || latin > hebrew) return false
+		return t.length <= max(en.trim().length * 3, en.trim().length + 40)
+	}
+
+	fun normalize(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
+
+	/** 1.0 = same text, by edit distance. */
+	fun similarity(a: String, b: String): Double
+	{
+		if(a.isEmpty() && b.isEmpty()) return 1.0
+		if(a.isEmpty() || b.isEmpty()) return 0.0
+		var prev = IntArray(b.length + 1) { it }
+		var cur = IntArray(b.length + 1)
+		for(i in 1..a.length)
+		{
+			cur[0] = i
+			for(j in 1..b.length)
+			{
+				val cost = if(a[i - 1] == b[j - 1]) 0 else 1
+				cur[j] = min(min(cur[j - 1] + 1, prev[j] + 1), prev[j - 1] + cost)
+			}
+			val t = prev
+			prev = cur
+			cur = t
+		}
+		return 1.0 - prev[b.length].toDouble() / max(a.length, b.length)
+	}
+}
+
+/**
+ * Remembers which sentences were shown. A sentence of 3+ words that comes back within [repeatMs] after it left the
+ * screen is not shown again: a mission objective that stays on screen ("Deliver the safe to Felipe") would otherwise
+ * blink, because our own subtitle covers it, it "disappears", and then it is read again.
+ */
+class ShownMemory(private val repeatMs: Long = 3 * 60 * 1000L, private val minSimilarity: Double = 0.75)
+{
+	private var onScreen: List<String> = emptyList()
+	private val lastShown = LinkedHashMap<String, Long>()
+
+	@Synchronized fun shown(sentences: List<String>, now: Long)
+	{
+		val keys = sentences.map { SubtitleFilter.normalize(it) }.filter { it.isNotEmpty() }
+		onScreen = keys
+		keys.forEach { lastShown.remove(it); lastShown[it] = now }
+		lastShown.entries.removeAll { now - it.value > repeatMs }
+	}
+
+	@Synchronized fun cleared() { onScreen = emptyList() }
+
+	@Synchronized fun isRepeat(sentence: String, now: Long): Boolean
+	{
+		if(sentence.trim().split(Regex("\\s+")).size < 3) return false // "Go!", "Yeah." are said again and again
+		val key = SubtitleFilter.normalize(sentence)
+		if(key.isEmpty()) return false
+		if(onScreen.any { SubtitleFilter.similarity(key, it) >= minSimilarity }) return false // still the same subtitle
+		return lastShown.any { (k, t) -> now - t <= repeatMs && SubtitleFilter.similarity(key, k) >= minSimilarity }
+	}
 }

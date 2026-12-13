@@ -45,6 +45,8 @@ class ClaudeTranslator(apiKey: String)
 			"- Spanish words keep their Spanish flavour (\"señorita\" -> \"סניוריטה\", \"amigo\" -> \"אמיגו\").\n" +
 			"- Keep names of people, places, cars and brands in their usual form (Hebrew letters for people's names is fine).\n" +
 			"- The text comes from OCR and may contain small errors: translate what was most likely meant.\n" +
+			"- If the LINE is unreadable OCR garbage, or you cannot tell what it says, reply with exactly SKIP. " +
+			"Never explain, never guess out loud, never ask for the line again: the reply is shown on screen as is.\n" +
 			"- Translate only the line marked LINE. The earlier lines are context only.\n" +
 			"- Keep it short like a subtitle. Reply with the Hebrew translation only: no quotes, no notes, no English."
 	}
@@ -71,7 +73,7 @@ class ClaudeTranslator(apiKey: String)
 		executor.execute { try { client } catch(e: Exception) { Log.w(TAG, "Claude client failed", e) } }
 	}
 
-	/** [callback] runs on the translator thread with the Hebrew text, or null on any failure. */
+	/** [callback] runs on the translator thread with the Hebrew text, "" when there is nothing to show (garbled line), or null on any failure. */
 	fun translate(sentence: String, context: List<String>, callback: (String?) -> Unit)
 	{
 		if(disabledReason != null) { callback(null); return }
@@ -94,7 +96,7 @@ class ClaudeTranslator(apiKey: String)
 		{
 			val params = MessageCreateParams.builder()
 				.model(MODEL)
-				.maxTokens(300L)
+				.maxTokens(150L)
 				.system(SYSTEM_PROMPT)
 				// a one-line translation needs no long reasoning: keep it fast
 				.thinking(ThinkingConfigDisabled.builder().build())
@@ -105,7 +107,9 @@ class ClaudeTranslator(apiKey: String)
 			if(response.stopReason().orElse(null) == StopReason.REFUSAL) return null
 			val text = response.content().mapNotNull { block -> block.text().orElse(null)?.text() }
 				.joinToString("").trim()
-			text.ifEmpty { null }
+			if(text.isEmpty()) return null
+			// "SKIP", or a note instead of a subtitle: nothing to show for this line (not a failure)
+			if(SubtitleFilter.acceptTranslation(text, sentence)) text else { Log.i(TAG, "Not shown: $text"); "" }
 		}
 		catch(e: UnauthorizedException)
 		{
