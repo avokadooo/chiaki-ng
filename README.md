@@ -6,6 +6,7 @@ Every version stays downloadable from its own commit:
 
 | Version | What changed | Code commit (branch `subtitles`) | Direct download |
 | --- | --- | --- | --- |
+| v20 | Claude mode: a garbled line is skipped instead of showing Claude's English note ("The OCR text … is garbled"); a mission objective that stays on screen is shown once instead of blinking | ed212cbc | https://github.com/avokadooo/chiaki-ng/raw/b436a7b9/chiaki-he.apk |
 | v19 | Claude API key: no typing with the remote – Settings › "📱 הדבקת המפתח מהטלפון (ברקוד)", scan, paste on the phone, sent to the TV, checked and Claude selected | 862f055b | https://github.com/avokadooo/chiaki-ng/raw/d273314a/chiaki-he.apk |
 | v18 | Sentences stay whole around curses (a curse is replaced only when it stands alone, e.g. "Oh shit, …") | e416a4c3 | https://github.com/avokadooo/chiaki-ng/raw/89598af8/chiaki-he.apk |
 | v17 | Subtitles that fade in are no longer missed or late; better street translation (מה קורה, לוזרים, תירגע, עוף מפה...), no more "ללא שם:" | c1c22368 | https://github.com/avokadooo/chiaki-ng/raw/24e26c63/chiaki-he.apk |
@@ -29,7 +30,7 @@ that removes the console pairing and the translation model (both come back after
 
 ## AT-gaming (new, separate system: Xbox + PlayStation, Samsung + Android TV)
 
-Separate from the app above (different package, installs side by side). Code: branch `at-gaming-phone`, folder `atgaming/` (commit 7b7f2bdd).
+Separate from the app above (different package, installs side by side). Code: branch `at-gaming-phone`, folder `atgaming/` (commit c066c871, phone app 1.4).
 
 | File | What | Download |
 | --- | --- | --- |
